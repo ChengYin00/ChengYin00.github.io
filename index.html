@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheng Yin homepage</title>
+<meta name="claude:search" content="Personal academic homepage of a doctoral researcher working on energy system optimization and human thermal comfort. Visitors read the research focus, career path, publications and honors, switch between English and Chinese, filter publications, copy citations and download a CV as a PDF built from the page. Dark petrol background with champagne serif type and live isotherm lines in the hero. Also an academic portfolio, online CV or personal website.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Hanken+Grotesk:wght@400;500;600&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: one visual world, night petrol with champagne type. Left-aligned; each section is a 4-col title rail plus an 8-col body. The isotherm lines behind the hero are the only loud element; everything below stays quiet. Content note: this page is also the source of the exported CV (cv.js reads the English text), so edit content here only. */
+:root{--bg:#10232B;--surface:#16303A;--line:rgba(236,230,216,.15);--text:#ECE6D8;--muted:#A3B4B6;--gold:#CDB57F;--warm:#E6A06E;--cool:#74BBD2;
+--display:"Cormorant Garamond","Noto Serif SC","Songti SC",Georgia,serif;--body:"Hanken Grotesk","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.65 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html[data-lang="en"] .zh,html[data-lang="zh"] .en{display:none!important}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.sec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px 48px;padding:76px 0;border-top:1px solid var(--line)}
+.sec>h2{font:500 clamp(32px,3.6vw,44px)/1.1 var(--display);margin:0;text-wrap:balance;position:sticky;top:88px;align-self:start}
+a{color:var(--gold);text-underline-offset:3px}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+@media(max-width:760px){.sec{grid-template-columns:minmax(0,1fr);padding:52px 0}.sec>h2{position:static}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:rgba(16,35,43,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:24px;height:60px}
+.mark{font:600 23px/1 "Cormorant Garamond",Georgia,serif;color:var(--text);text-decoration:none;margin-right:auto}
+.top nav{display:flex;gap:22px;font-size:14.5px}
+.top nav a{color:var(--muted);text-decoration:none}
+.top nav a:hover{color:var(--text)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang button{font-weight:500;font-size:13px;line-height:1;padding:7px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--gold);color:var(--bg)}
+@media(max-width:900px){.top nav{display:none}}
+</style>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="#top">Cheng Yin</a>
+    <nav aria-label="Sections">
+      <a href="#research"><span class="en">Research</span><span class="zh" lang="zh-CN">研究</span></a>
+      <a href="#path"><span class="en">Path</span><span class="zh" lang="zh-CN">经历</span></a>
+      <a href="#publications"><span class="en">Publications</span><span class="zh" lang="zh-CN">论文</span></a>
+      <a href="#honors"><span class="en">Honors</span><span class="zh" lang="zh-CN">荣誉</span></a>
+      <a href="#beyond"><span class="en">Beyond research</span><span class="zh" lang="zh-CN">科研之外</span></a>
+      <a href="#contact"><span class="en">Contact</span><span class="zh" lang="zh-CN">联系</span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="lang-en" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" id="lang-zh" data-set-lang="zh" aria-pressed="false" lang="zh-CN">中文</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.hero{position:relative;overflow:hidden}
+#field{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.18),#000 66%);mask-image:linear-gradient(90deg,rgba(0,0,0,.18),#000 66%)}
+.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:40px;align-items:end;padding-top:clamp(48px,7vw,92px);padding-bottom:clamp(40px,6vw,72px)}
+.role{margin:0 0 16px;color:var(--muted);font-size:16px;line-height:1.5}
+.role a{color:var(--muted)}
+.hero h1{font:500 clamp(64px,10.5vw,132px)/.92 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin:0 0 30px;color:var(--gold);white-space:nowrap}
+.thesis{font:500 clamp(24px,2.7vw,34px)/1.24 var(--display);margin:0 0 14px;max-width:21em;text-wrap:balance}
+.sub{margin:0 0 30px;color:var(--muted);max-width:34em}
+.links{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0}
+.links a,.links button{display:inline-block;padding:9px 16px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-size:15px;line-height:1.3;background:rgba(16,35,43,.6);cursor:pointer}
+.links a:hover,.links button:hover{border-color:var(--gold);color:var(--gold)}
+.links a.primary{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
+.links a.primary:hover{color:var(--bg);background:#DBC694}
+.links button{border-color:var(--gold);color:var(--gold)}
+.side{width:min(100%,250px);margin-left:auto}
+.field-note{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+@media(max-width:900px){.hero-in{grid-template-columns:minmax(0,1fr)}.side{margin:0;width:100%}#field{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%);mask-image:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%)}}
+</style>
+<section class="hero" id="top">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="wrap hero-in">
+    <div>
+      <p class="role">
+        <span class="en">Doctoral Assistant at EPFL, <a href="https://ice.epfl.ch/">Laboratory of Integrated Comfort Engineering</a></span>
+        <span class="zh" lang="zh-CN">EPFL 博士研究助理，<a href="https://ice.epfl.ch/">综合舒适工程实验室（ICE）</a></span>
+      </p>
+      <h1>Cheng Yin</h1>
+      <p class="thesis">
+        <span class="en">I work on energy system optimization and human thermal comfort.</span>
+        <span class="zh" lang="zh-CN">我的研究方向是能源系统优化与人体热舒适。</span>
+      </p>
+      <p class="sub">
+        <span class="en">My methods are model-based and data-driven optimization and control.</span>
+        <span class="zh" lang="zh-CN">主要方法是基于模型与数据驱动的优化控制。</span>
+      </p>
+      <ul class="links">
+        <li><a class="primary" href="mailto:cheng.yin@epfl.ch">cheng.yin@epfl.ch</a></li>
+        <li data-cv-wrap hidden><button type="button" id="cv-hero" data-cv-export><span class="en">Download CV (PDF)</span><span class="zh" lang="zh-CN">下载简历（PDF）</span></button></li>
+        <li><a href="https://scholar.google.com/citations?user=iPRFWTUAAAAJ&hl=en">Google Scholar</a></li>
+        <li><a href="https://www.linkedin.com/in/cheng-yin-81bb89303/">LinkedIn</a></li>
+        <li><a href="https://github.com/ChengYin00">GitHub</a></li>
+      </ul>
+    </div>
+    <div class="side">
+      <p class="field-note">
+        <span class="en">The lines in the background are live isotherms. Move your pointer over them to add heat.</span>
+        <span class="zh" lang="zh-CN">背景中的线条是实时等温线，把指针移上去可以“加热”。</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+.brief{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;padding:44px 0;list-style:none;margin:0;border-top:1px solid var(--line)}
+.brief li{font-size:15.5px;color:var(--muted);line-height:1.55}
+.brief strong{display:block;color:var(--text);font:500 25px/1.2 var(--display);margin-bottom:6px}
+@media(max-width:760px){.brief{grid-template-columns:minmax(0,1fr);gap:24px;padding:36px 0}}
+</style>
+<div class="wrap">
+  <ul class="brief">
+    <li>
+      <strong class="en">Two first-author journal papers</strong>
+      <span class="en">in IEEE Transactions on Smart Grid and Sustainable Energy, Grids and Networks.</span>
+      <strong class="zh" lang="zh-CN">两篇第一作者期刊论文</strong>
+      <span class="zh" lang="zh-CN">发表于 IEEE Transactions on Smart Grid 与 Sustainable Energy, Grids and Networks。</span>
+    </li>
+    <li>
+      <strong class="en">National Scholarship</strong>
+      <span class="en">awarded by China's Ministry of Education to the top 0.2% of students.</span>
+      <strong class="zh" lang="zh-CN">国家奖学金</strong>
+      <span class="zh" lang="zh-CN">由教育部授予排名前 0.2% 的学生。</span>
+    </li>
+    <li>
+      <strong class="en">GPA 3.86 / 4.00</strong>
+      <span class="en">in both the M.S. at Xi'an Jiaotong University and the B.S. at Sichuan University.</span>
+      <strong class="zh" lang="zh-CN">GPA 3.86 / 4.00</strong>
+      <span class="zh" lang="zh-CN">西安交通大学硕士与四川大学本科阶段均为此成绩。</span>
+    </li>
+  </ul>
+</div>
+
+<main class="wrap">
+
+<style>
+.duo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.duo li{border-top:1px solid var(--gold);padding-top:14px}
+.duo h3{font:500 27px/1.2 var(--display);margin:0}
+.period{margin:2px 0 10px;color:var(--gold);font-size:14px}
+.duo .body{margin:0;font-size:16.5px;line-height:1.6}
+.trio{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.trio li{border-top:1px solid var(--gold);padding-top:14px}
+.trio h3{font:500 23px/1.2 var(--display);margin:0 0 6px}
+.trio p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55}
+.tools{margin:10px 0 0;color:var(--muted);font-size:15.5px}
+.duo + .tools{margin-top:34px}
+.tools strong{color:var(--text);font-weight:600;margin-right:10px}
+@media(max-width:760px){.duo,.trio{grid-template-columns:minmax(0,1fr);gap:22px}}
+</style>
+<section class="sec" id="research">
+  <h2><span class="en">Research</span><span class="zh" lang="zh-CN">研究</span></h2>
+  <div>
+    <ul class="duo">
+      <li>
+        <h3><span class="en">Now</span><span class="zh" lang="zh-CN">现在</span></h3>
+        <p class="period"><span class="en">Ph.D. at EPFL, since September 2025</span><span class="zh" lang="zh-CN">EPFL 博士阶段，2025 年 9 月起</span></p>
+        <p class="body en">Personalized human thermal comfort and the optimal control of building energy systems, using model-based and data-driven methods.</p>
+        <p class="body zh" lang="zh-CN">个性化人体热舒适与建筑能源系统的优化控制，采用基于模型与数据驱动的方法。</p>
+      </li>
+      <li>
+        <h3><span class="en">Before</span><span class="zh" lang="zh-CN">此前</span></h3>
+        <p class="period"><span class="en">Electrical engineering, 2018 to 2025</span><span class="zh" lang="zh-CN">电气工程，2018 至 2025 年</span></p>
+        <p class="body en">Optimization of power systems: resilient recovery of distribution systems and microgrids, planning and operation of flexible resources for renewable energy, and graph learning for grid parameter identification.</p>
+        <p class="body zh" lang="zh-CN">电力系统优化：配电系统与微电网的韧性恢复，促进新能源消纳的灵活性资源规划与运行，以及基于图学习的电网参数辨识。</p>
+      </li>
+    </ul>
+    <p class="tools"><strong><span class="en">Methods</span><span class="zh" lang="zh-CN">方法</span></strong><span class="en">Mixed-integer and convex optimization, optimal control, reinforcement learning, graph neural networks, physics-informed learning</span><span class="zh" lang="zh-CN">混合整数与凸优化、最优控制、强化学习、图神经网络、物理信息学习</span></p>
+    <p class="tools"><strong><span class="en">Tools</span><span class="zh" lang="zh-CN">工具</span></strong>Python, PyTorch, MATLAB/Simulink, EnergyPlus, Gurobi, YALMIP, CVXPY, LaTeX<span class="en">, and AI tools for coding, literature review and workflow automation</span><span class="zh" lang="zh-CN">，以及用于写代码、读文献和搭建自动化流程的 AI 工具</span></p>
+    <p class="tools"><strong><span class="en">Languages</span><span class="zh" lang="zh-CN">语言</span></strong><span class="en">Chinese (native), English (fluent)</span><span class="zh" lang="zh-CN">中文（母语），英语（流利）</span></p>
+  </div>
+</section>
+
+<style>
+.stage{padding:24px 0;border-top:1px solid var(--line)}
+.stage:first-child{border-top:0;padding-top:0}
+.stage-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
+.stage-h h3{font:500 27px/1.2 var(--display);margin:0}
+.when{color:var(--gold);font-variant-numeric:tabular-nums;font-size:15px;margin:0}
+.stage-n{margin:6px 0 0;color:var(--muted);font-size:15.5px}
+.proj{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.proj li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:baseline}
+.proj .t{font-size:16px;line-height:1.45}
+.proj .d{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.proj .o{grid-column:1/-1;color:var(--gold);font-size:13.5px}
+@media(max-width:560px){.proj li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="path">
+  <h2><span class="en">Path</span><span class="zh" lang="zh-CN">经历</span></h2>
+  <div>
+    <div class="stage" data-cv-name="École Polytechnique Fédérale de Lausanne (EPFL)" data-place="Lausanne, Switzerland">
+      <div class="stage-h">
+        <h3>EPFL</h3>
+        <p class="when"><span class="en">Sep 2025 – present</span><span class="zh" lang="zh-CN">2025.09 – 至今</span></p>
+      </div>
+      <p class="stage-n en"><span data-cv="degree">Ph.D. in Energy, Doctoral Assistant</span>.</p>
+      <p class="stage-n zh" lang="zh-CN">能源方向博士生，博士研究助理。</p>
+      <ul class="proj">
+        <li>
+          <span class="t en">Personalized Human Thermal Comfort and Optimal Control of Building Energy Systems</span>
+          <span class="t zh" lang="zh-CN">个性化人体热舒适与建筑能源系统的优化控制</span>
+          <span class="d"><span class="en">Sep 2025 – present</span><span class="zh" lang="zh-CN">2025.09 – 至今</span></span>
+        </li>
+      </ul>
+    </div>
+    <div class="stage" data-place="Xi'an, China">
+      <div class="stage-h">
+        <h3>Xi'an Jiaotong University</h3>
+        <p class="when"><span class="en">Sep 2022 – Jun 2025</span><span class="zh" lang="zh-CN">2022.09 – 2025.06</span></p>
+      </div>
+      <p class="stage-n en"><span data-cv="degree">M.S. in Electrical Engineering</span>. <span data-cv="gpa">GPA 3.86 / 4.00 (94.03 / 100)</span>.</p>
+      <p class="stage-n zh" lang="zh-CN">电气工程硕士，GPA 3.86 / 4.00（94.03 / 100）。</p>
+      <ul class="proj">
+        <li>
+          <span class="t en">Identification of Power Grid Parameters Based on Graph Learning</span>
+          <span class="t zh" lang="zh-CN">基于图学习的电网参数辨识</span>
+          <span class="d"><span class="en">Jun 2024 – Mar 2025</span><span class="zh" lang="zh-CN">2024.06 – 2025.03</span></span>
+        </li>
+        <li>
+          <span class="t en">Multi-Overlapping Disaster Rolling Recovery of Unbalanced Distribution Systems with Mobile Resources</span>
+          <span class="t zh" lang="zh-CN">考虑移动资源的不平衡配电系统多重叠加灾害滚动恢复</span>
+          <span class="d"><span class="en">Oct 2023 – May 2024</span><span class="zh" lang="zh-CN">2023.10 – 2024.05</span></span>
+          <span class="o"><span class="en">Published in Sustainable Energy, Grids and Networks</span><span class="zh" lang="zh-CN">成果发表于 Sustainable Energy, Grids and Networks</span></span>
+        </li>
+        <li>
+          <span class="t en">Collaborative Planning and Operation of Flexible Resources to Promote Renewable Energy Consumption</span>
+          <span class="t zh" lang="zh-CN">促进新能源消纳的灵活性资源协同规划与运行</span>
+          <span class="d"><span class="en">Jun 2023 – Jul 2024</span><span class="zh" lang="zh-CN">2023.06 – 2024.07</span></span>
+          <span class="o"><span class="en">Oral presentation at IEEE ICPST 2024</span><span class="zh" lang="zh-CN">成果在 IEEE ICPST 2024 作口头报告</span></span>
+        </li>
+        <li>
+          <span class="t en">Two-Stage Resilient Recovery of Unbalanced Distribution System Considering Intelligent Zoning and Merging of Microgrids</span>
+          <span class="t zh" lang="zh-CN">考虑微电网智能分区与合并的不平衡配电系统两阶段韧性恢复</span>
+          <span class="d"><span class="en">Sep 2022 – Oct 2023</span><span class="zh" lang="zh-CN">2022.09 – 2023.10</span></span>
+          <span class="o"><span class="en">Published in IEEE Transactions on Smart Grid</span><span class="zh" lang="zh-CN">成果发表于 IEEE Transactions on Smart Grid</span></span>
+        </li>
+      </ul>
+    </div>
+    <div class="stage" data-place="Chengdu, China">
+      <div class="stage-h">
+        <h3>Sichuan University</h3>
+        <p class="when"><span class="en">Sep 2018 – Jun 2022</span><span class="zh" lang="zh-CN">2018.09 – 2022.06</span></p>
+      </div>
+      <p class="stage-n en"><span data-cv="degree">B.S. in Electrical Engineering and Automation</span>. <span data-cv="gpa">GPA 3.86 / 4.00 (90.84 / 100)</span>.</p>
+      <p class="stage-n zh" lang="zh-CN">电气工程及其自动化学士，GPA 3.86 / 4.00（90.84 / 100）。</p>
+      <ul class="proj">
+        <li>
+          <span class="t en">Collaborative Planning of Hybrid IGDT-CVaR Regional Integrated Energy Systems Considering a Carbon Emission Penalty Factor</span>
+          <span class="t zh" lang="zh-CN">考虑碳排放惩罚因子的 IGDT-CVaR 混合区域综合能源系统协同规划</span>
+          <span class="d"><span class="en">Aug 2021 – Jun 2022</span><span class="zh" lang="zh-CN">2021.08 – 2022.06</span></span>
+          <span class="o"><span class="en">Excellent Graduation Thesis</span><span class="zh" lang="zh-CN">优秀毕业论文</span></span>
+        </li>
+        <li>
+          <span class="t en">Control Strategy of Photovoltaic Grid Connection</span>
+          <span class="t zh" lang="zh-CN">光伏并网控制策略研究</span>
+          <span class="d"><span class="en">Feb 2021 – Aug 2021</span><span class="zh" lang="zh-CN">2021.02 – 2021.08</span></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.chip{font-weight:500;font-size:14px;line-height:1;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.chip:hover{color:var(--text)}
+.chip[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.pub-note{margin:0 0 4px;color:var(--muted);font-size:13px}
+.pubs{list-style:none;margin:0;padding:0}
+.pubs li{padding:22px 0;border-top:1px solid var(--line)}
+.pubs li:first-child{border-top:0}
+.pubs li[hidden]{display:none}
+.pub-t{font-weight:500;font-size:17.5px;line-height:1.45;margin:0 0 6px}
+.pub-a,.pub-v{margin:0;color:var(--muted);font-size:15px}
+.pub-a b{color:var(--text);font-weight:600}
+.pub-v cite{font-style:normal;color:var(--text)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.tag{font-size:12.5px;line-height:1.3;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.gold{border-color:var(--gold);color:var(--gold)}
+.tag.solid{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
+.pub-x{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-start;margin-top:12px;font-size:14.5px}
+.cite summary{cursor:pointer;color:var(--gold)}
+.cite div{margin-top:10px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-size:14px;line-height:1.55;max-width:60ch}
+.cite p{margin:0 0 10px}
+.copy{font-weight:500;font-size:13px;line-height:1;padding:8px 12px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
+.copy:hover{background:var(--gold);color:var(--bg)}
+</style>
+<section class="sec" id="publications">
+  <h2><span class="en">Publications</span><span class="zh" lang="zh-CN">论文</span></h2>
+  <div>
+    <div class="filters" role="group" aria-label="Filter publications">
+      <button type="button" class="chip" id="f-all" data-filter="all" aria-pressed="true"><span class="en">All 4</span><span class="zh" lang="zh-CN">全部 4 篇</span></button>
+      <button type="button" class="chip" id="f-journal" data-filter="journal" aria-pressed="false"><span class="en">Journal 2</span><span class="zh" lang="zh-CN">期刊 2 篇</span></button>
+      <button type="button" class="chip" id="f-conference" data-filter="conference" aria-pressed="false"><span class="en">Conference 2</span><span class="zh" lang="zh-CN">会议 2 篇</span></button>
+    </div>
+    <!-- journal-metrics: the spans with data-cv="metric" and this note are refreshed each July by a scheduled task -->
+    <p class="pub-note"><span class="en">Impact factors are the latest published values (Journal Citation Reports, 2026 release).</span><span class="zh" lang="zh-CN">影响因子为最新公布值（JCR，2026 年发布）。</span></p>
+    <ul class="pubs" id="pubs">
+      <li data-type="journal">
+        <p class="pub-t">Two-Stage Resilient Recovery of Unbalanced Distribution System Considering Intelligent Zoning and Merging of Microgrids</p>
+        <p class="pub-a"><b>C. Yin</b>, X. Wu, X. Wang</p>
+        <p class="pub-v"><cite>IEEE Transactions on Smart Grid</cite>, vol. 15, no. 6, pp. 5555–5567, 2024</p>
+        <div class="tags"><span class="tag solid" data-cv="metric"><span class="en">IF 10.1, JCR Q1</span><span class="zh" lang="zh-CN">影响因子 10.1，JCR Q1</span></span><span class="tag gold"><span class="en">First author</span><span class="zh" lang="zh-CN">第一作者</span></span><span class="tag"><span class="en">Journal</span><span class="zh" lang="zh-CN">期刊</span></span></div>
+        <div class="pub-x">
+          <a data-cv="url" href="https://doi.org/10.1109/TSG.2024.3435445"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
+          <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c1">C. Yin, X. Wu, and X. Wang, "Two-stage resilient recovery of unbalanced distribution system considering intelligent zoning and merging of microgrids," IEEE Transactions on Smart Grid, vol. 15, no. 6, pp. 5555–5567, 2024, doi: 10.1109/TSG.2024.3435445.</p><button type="button" class="copy" id="copy-c1" data-copy="c1"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
+        </div>
+      </li>
+      <li data-type="journal">
+        <p class="pub-t">Multi-Overlapping Disaster Rolling Recovery of Unbalanced Distribution Systems Collaborated with Repair Crews and Mobile Power Sources</p>
+        <p class="pub-a"><b>C. Yin</b>, X. Wu, Y. Fan, W. He, X. Wang</p>
+        <p class="pub-v"><cite>Sustainable Energy, Grids and Networks</cite>, vol. 39, 101508, 2024</p>
+        <div class="tags"><span class="tag solid" data-cv="metric"><span class="en">IF 5.7, JCR Q1</span><span class="zh" lang="zh-CN">影响因子 5.7，JCR Q1</span></span><span class="tag gold"><span class="en">First author</span><span class="zh" lang="zh-CN">第一作者</span></span><span class="tag"><span class="en">Journal</span><span class="zh" lang="zh-CN">期刊</span></span></div>
+        <div class="pub-x">
+          <a data-cv="url" href="https://doi.org/10.1016/j.segan.2024.101508"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
+          <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c2">C. Yin, X. Wu, Y. Fan, W. He, and X. Wang, "Multi-overlapping disaster rolling recovery of unbalanced distribution systems collaborated with repair crews and mobile power sources," Sustainable Energy, Grids and Networks, vol. 39, Art. no. 101508, 2024, doi: 10.1016/j.segan.2024.101508.</p><button type="button" class="copy" id="copy-c2" data-copy="c2"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
+        </div>
+      </li>
+      <li data-type="conference">
+        <p class="pub-t">Optimal Operation of Rich Renewable Energy Power Systems Considering Coordination of Demand Side with Nash Bargaining Theory</p>
+        <p class="pub-a"><b>C. Yin</b>, X. Wu, Y. Xue, G. Guo, D. Liu, Y. Zhang</p>
+        <p class="pub-v"><cite>2024 IEEE 2nd International Conference on Power Science and Technology (ICPST)</cite>, pp. 2231–2237</p>
+        <div class="tags"><span class="tag gold" data-cv="note"><span class="en">Oral presentation</span><span class="zh" lang="zh-CN">口头报告</span></span><span class="tag gold"><span class="en">First author</span><span class="zh" lang="zh-CN">第一作者</span></span><span class="tag"><span class="en">Conference</span><span class="zh" lang="zh-CN">会议</span></span></div>
+        <div class="pub-x">
+          <a data-cv="url" href="https://doi.org/10.1109/ICPST61417.2024.10602281"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
+          <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c3">C. Yin, X. Wu, Y. Xue, G. Guo, D. Liu, and Y. Zhang, "Optimal operation of rich renewable energy power systems considering coordination of demand side with Nash bargaining theory," in Proc. 2024 IEEE 2nd International Conference on Power Science and Technology (ICPST), 2024, pp. 2231–2237, doi: 10.1109/ICPST61417.2024.10602281.</p><button type="button" class="copy" id="copy-c3" data-copy="c3"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
+        </div>
+      </li>
+      <li data-type="conference">
+        <p class="pub-t">A Multi Agent Trading Method for Building Complex Considering the Characteristics of Heating Network</p>
+        <p class="pub-a">X. Li, X. Wu, Z. Zhang, H. Zhang, Y. Zhao, <b>C. Yin</b></p>
+        <p class="pub-v"><cite>2023 International Conference on Power System Technology (PowerCon)</cite></p>
+        <div class="tags"><span class="tag"><span class="en">Conference</span><span class="zh" lang="zh-CN">会议</span></span></div>
+        <div class="pub-x">
+          <a data-cv="url" href="https://ieeexplore.ieee.org/document/10331431"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
+          <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c4">X. Li, X. Wu, Z. Zhang, H. Zhang, Y. Zhao, and C. Yin, "A multi agent trading method for building complex considering the characteristics of heating network," in Proc. 2023 International Conference on Power System Technology (PowerCon), 2023.</p><button type="button" class="copy" id="copy-c4" data-copy="c4"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.honors{list-style:none;margin:0;padding:0}
+.honors li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 16px;padding:13px 0;border-top:1px solid var(--line);align-items:baseline}
+.honors li:first-child{border-top:0;padding-top:0}
+.honors li[hidden]{display:none}
+.honors .y{color:var(--gold);font-variant-numeric:tabular-nums;font-size:15px}
+.honors .n{font-size:16.5px;line-height:1.45}
+.honors small{display:block;color:var(--muted);font-size:14px}
+.more{margin-top:20px;font-weight:500;font-size:14px;line-height:1;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+.more:hover{border-color:var(--gold);color:var(--gold)}
+</style>
+<section class="sec" id="honors">
+  <h2><span class="en">Honors</span><span class="zh" lang="zh-CN">荣誉</span></h2>
+  <div>
+    <ul class="honors" id="honor-list">
+      <li><span class="y">2024</span><span class="n"><span class="en">Siyuan Outstanding Student Scholarship<small>Xi'an Jiaotong University</small></span><span class="zh" lang="zh-CN">思源优秀学生奖学金<small>西安交通大学</small></span></span></li>
+      <li><span class="y">2023</span><span class="n"><span class="en">Special Grade Scholarship, three years<small>Xi'an Jiaotong University</small></span><span class="zh" lang="zh-CN">特等奖学金（三年）<small>西安交通大学</small></span></span></li>
+      <li hidden><span class="y">2023</span><span class="n"><span class="en">Excellent Postgraduate<small>Xi'an Jiaotong University</small></span><span class="zh" lang="zh-CN">优秀研究生<small>西安交通大学</small></span></span></li>
+      <li><span class="y">2022</span><span class="n"><span class="en">Excellent Graduation Thesis<small>Sichuan University</small></span><span class="zh" lang="zh-CN">优秀毕业论文<small>四川大学</small></span></span></li>
+      <li><span class="y">2021</span><span class="n"><span class="en">UHV Scholarship<small>State Grid Corporation of China</small></span><span class="zh" lang="zh-CN">特高压奖学金<small>国家电网有限公司</small></span></span></li>
+      <li hidden><span class="y">2021</span><span class="n"><span class="en">Outstanding Graduate<small>Sichuan University</small></span><span class="zh" lang="zh-CN">优秀毕业生<small>四川大学</small></span></span></li>
+      <li hidden><span class="y">2020</span><span class="n"><span class="en">National Encouragement Scholarship</span><span class="zh" lang="zh-CN">国家励志奖学金</span></span></li>
+      <li hidden><span class="y">2020</span><span class="n"><span class="en">Second Prize in Sichuan Province, National Undergraduate Mathematical Contest in Modeling</span><span class="zh" lang="zh-CN">全国大学生数学建模竞赛四川省二等奖</span></span></li>
+      <li hidden><span class="y">2020</span><span class="n"><span class="en">Project leader, national-level Undergraduate Innovation Training Program</span><span class="zh" lang="zh-CN">国家级大学生创新训练计划项目负责人</span></span></li>
+      <li hidden><span class="y">2020</span><span class="n"><span class="en">Comprehensive Quality A-level Certificate<small>Sichuan Province</small></span><span class="zh" lang="zh-CN">大学生综合素质 A 级证书<small>四川省</small></span></span></li>
+      <li><span class="y">2019</span><span class="n"><span class="en">National Scholarship, top 0.2%<small>Ministry of Education of China</small></span><span class="zh" lang="zh-CN">国家奖学金（前 0.2%）<small>教育部</small></span></span></li>
+      <li><span class="y">2019</span><span class="n"><span class="en">First Prize in Sichuan Province, National Undergraduate Mathematics Competition</span><span class="zh" lang="zh-CN">全国大学生数学竞赛四川省一等奖</span></span></li>
+      <li hidden><span class="y">2019</span><span class="n"><span class="en">Tongxin Scholarship, three years<small>Sichuan University</small></span><span class="zh" lang="zh-CN">同心奖学金（三年）<small>四川大学</small></span></span></li>
+      <li hidden><span class="y">2019</span><span class="n"><span class="en">Outstanding Student<small>Sichuan University</small></span><span class="zh" lang="zh-CN">优秀学生<small>四川大学</small></span></span></li>
+      <li><span class="y">2018</span><span class="n"><span class="en">Full score in Physics, National College Entrance Examination</span><span class="zh" lang="zh-CN">高考物理满分</span></span></li>
+    </ul>
+    <button type="button" class="more" id="honor-more" aria-expanded="false" aria-controls="honor-list"><span class="en">Show all 15 honors</span><span class="zh" lang="zh-CN">展开全部 15 项</span></button>
+  </div>
+</section>
+
+<section class="sec" id="beyond">
+  <h2><span class="en">Beyond research</span><span class="zh" lang="zh-CN">科研之外</span></h2>
+  <div>
+    <ul class="trio">
+      <li>
+        <h3><span class="en">Sport</span><span class="zh" lang="zh-CN">运动</span></h3>
+        <p class="en">Table tennis team champion at university and college level, and college football team champion. Also badminton, hiking, cycling and mountaineering.</p>
+        <p class="zh" lang="zh-CN">校级、院级乒乓球团体冠军，院级足球团体冠军。平时也打羽毛球、徒步、骑行和登山。</p>
+      </li>
+      <li>
+        <h3><span class="en">Leadership</span><span class="zh" lang="zh-CN">组织与领导</span></h3>
+        <p class="en">Representative at the 14th Graduate Student Congress of Xi'an Jiaotong University.</p>
+        <p class="zh" lang="zh-CN">西安交通大学第十四次研究生代表大会代表。</p>
+      </li>
+      <li>
+        <h3><span class="en">Volunteering</span><span class="zh" lang="zh-CN">志愿服务</span></h3>
+        <p class="en">Keeping elderly residents company in nursing homes, collecting care packages for children in remote mountain areas, and other volunteer service.</p>
+        <p class="zh" lang="zh-CN">到养老院陪伴老人、为山区儿童募集爱心包裹等。</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.mail-row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:0 0 12px}
+.mail{font:500 clamp(28px,3.6vw,42px)/1.2 var(--display);color:var(--gold);text-decoration:none;overflow-wrap:anywhere}
+.mail:hover{text-decoration:underline}
+.contact-n{margin:0 0 24px;color:var(--muted);font-size:15.5px;max-width:36em}
+.cv-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 28px;color:var(--muted);font-size:14px}
+.cv-row[hidden]{display:none}
+.profiles{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px 24px;font-size:15.5px}
+.profiles a{color:var(--text)}
+.profiles a:hover{color:var(--gold)}
+.foot{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13.5px}
+</style>
+<section class="sec" id="contact">
+  <h2><span class="en">Contact</span><span class="zh" lang="zh-CN">联系</span></h2>
+  <div>
+    <div class="mail-row">
+      <a class="mail" id="mail" href="mailto:cheng.yin@epfl.ch">cheng.yin@epfl.ch</a>
+      <button type="button" class="copy" id="copy-mail" data-copy="mail"><span class="en">Copy address</span><span class="zh" lang="zh-CN">复制邮箱</span></button>
+    </div>
+    <p class="contact-n en">Open to conversations about research collaborations and future positions.</p>
+    <p class="contact-n zh" lang="zh-CN">欢迎就科研合作与工作机会与我联系。</p>
+    <p class="cv-row" data-cv-wrap hidden>
+      <button type="button" class="copy" id="cv-contact" data-cv-export><span class="en">Download CV (PDF)</span><span class="zh" lang="zh-CN">下载简历（PDF）</span></button>
+      <span class="en">An English CV, generated from this page at the moment you click.</span><span class="zh" lang="zh-CN">英文简历，点击时由本页内容实时生成。</span>
+    </p>
+    <ul class="profiles">
+      <li><a href="https://scholar.google.com/citations?user=iPRFWTUAAAAJ&hl=en">Google Scholar</a></li>
+      <li><a data-cv-link href="https://www.linkedin.com/in/cheng-yin-81bb89303/">LinkedIn</a></li>
+      <li><a data-cv-link href="https://orcid.org/0009-0008-8661-4105">ORCID</a></li>
+      <li><a data-cv-link href="https://github.com/ChengYin00">GitHub</a></li>
+      <li><a href="https://ieeexplore.ieee.org/author/799955773975065">IEEE Xplore</a></li>
+      <li><a href="https://www.scopus.com/authid/detail.uri?authorId=58775675700">Scopus</a></li>
+      <li><a href="https://people.epfl.ch/cheng.yin?lang=en"><span class="en">EPFL profile</span><span class="zh" lang="zh-CN">EPFL 主页</span></a></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <p class="foot"><span class="en">Cheng Yin, EPFL, Switzerland. Updated December 2026.</span><span class="zh" lang="zh-CN">Cheng Yin，EPFL，瑞士。2026 年 12 月更新。</span></p>
+</footer>
+
+<script src="cv.js"></script>
+<script>
+(function () {
+  var root = document.documentElement;
+  function both(en, zh) { return '<span class="en">' + en + '</span><span class="zh" lang="zh-CN">' + zh + '</span>'; }
+
+  /* Language: remembered per viewer, English when nothing is stored. */
+  function setLang(l) {
+    root.dataset.lang = l;
+    root.lang = l === 'zh' ? 'zh-CN' : 'en';
+    document.querySelectorAll('[data-set-lang]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.setLang === l));
+    });
+    try { localStorage.setItem('cy-lang', l); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('cy-lang'); } catch (e) {}
+  if (saved === 'zh' || saved === 'en') setLang(saved);
+  document.querySelectorAll('[data-set-lang]').forEach(function (b) {
+    b.addEventListener('click', function () { setLang(b.dataset.setLang); });
+  });
+
+  /* Publication filter */
+  var chips = document.querySelectorAll('[data-filter]');
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      var f = c.dataset.filter;
+      chips.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); });
+      document.querySelectorAll('#pubs > li').forEach(function (li) {
+        li.hidden = !(f === 'all' || li.dataset.type === f);
+      });
+    });
+  });
+
+  /* Honors: show the full list or the selection */
+  var more = document.getElementById('honor-more');
+  var extra = Array.prototype.slice.call(document.querySelectorAll('#honor-list > li[hidden]'));
+  var total = document.querySelectorAll('#honor-list > li').length;
+  more.addEventListener('click', function () {
+    var open = more.getAttribute('aria-expanded') !== 'true';
+    extra.forEach(function (li) { li.hidden = !open; });
+    more.setAttribute('aria-expanded', String(open));
+    more.innerHTML = open ? both('Show selected honors only', '只看精选') : both('Show all ' + total + ' honors', '展开全部 ' + total + ' 项');
+  });
+
+  /* Copy buttons */
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    var original = btn.innerHTML;
+    btn.addEventListener('click', function () {
+      var text = document.getElementById(btn.dataset.copy).textContent.trim();
+      function done(ok) {
+        btn.innerHTML = ok ? both('Copied', '已复制') : both('Copy failed, select the text instead', '复制失败，请手动选中文本');
+        setTimeout(function () { btn.innerHTML = original; }, 1800);
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      } catch (e) { done(false); }
+    });
+  });
+
+  /* CV export. The PDF is laid out by cv.js from this page's English content when the
+     button is pressed, so the CV always matches the page. The buttons stay hidden where
+     the viewer cannot save files. */
+  var saver = null, pdfLib = null, busy = false;
+  function loadPdfLib() {
+    if (pdfLib) return pdfLib;
+    pdfLib = new Promise(function (res, rej) {
+      if (window.jspdf) { res(window.jspdf); return; }
+      var s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      s.onload = function () { if (window.jspdf) res(window.jspdf); else rej(new Error('PDF library missing')); };
+      s.onerror = function () { pdfLib = null; rej(new Error('PDF library failed to load')); };
+      document.head.appendChild(s);
+    });
+    return pdfLib;
+  }
+  function enableCv(s) {
+    saver = s;
+    document.querySelectorAll('[data-cv-wrap]').forEach(function (w) { w.hidden = false; });
+  }
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then(function (d) {
+      if (d) { enableCv(d); loadPdfLib().catch(function () {}); }
+    }, function () {});
+  } else {
+    /* On an ordinary website the browser saves the file itself. */
+    enableCv({ save: function (req) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(req.data); a.download = req.filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      return Promise.resolve({ status: 'saved' });
+    } });
+  }
+  document.querySelectorAll('[data-cv-export]').forEach(function (btn) {
+    var original = btn.innerHTML;
+    btn.addEventListener('click', function () {
+      if (busy || !saver) return;
+      busy = true;
+      btn.innerHTML = both('Preparing the PDF', '正在生成 PDF');
+      loadPdfLib().then(function (lib) {
+        var blob = window.buildCV(lib.jsPDF, document).output('blob');
+        return saver.save({ filename: 'Cheng_Yin_CV.pdf', data: blob });
+      }).then(function () {
+        btn.innerHTML = both('CV saved', '简历已保存');
+      }, function (err) {
+        var code = err && err.code;
+        if (code === 'declined') { btn.innerHTML = original; return; }
+        btn.innerHTML = code === 'host_unavailable'
+          ? both('Open this page in a browser to save the CV', '请在浏览器中打开本页再保存')
+          : both('Could not save the CV. Try again', '保存失败，请重试');
+      }).then(function () {
+        setTimeout(function () { btn.innerHTML = original; busy = false; }, 2200);
+      });
+    });
+  });
+
+  /* Background of the hero: heat diffusing in a room that a controller keeps pulling back
+     to its setpoint, drawn as isotherms 0.5 K apart with marching squares. */
+  var hero = document.getElementById('top');
+  var cv = document.getElementById('field');
+  if (!cv || !cv.getContext) return;
+  var ctx = cv.getContext('2d');
+  var css = getComputedStyle(root);
+  var WARM = css.getPropertyValue('--warm').trim() || '#E6A06E';
+  var COOL = css.getPropertyValue('--cool').trim() || '#74BBD2';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var A = 0.2, KP = 0.010, UMAX = 0.014;
+  var LEVELS = [0.5, 1, 1.5, 2, 2.5, 3];
+  var W = 0, H = 0, dpr = 1, cell = 16, cols = 0, rows = 0, S = 0, T, T2;
+  var t = 0;
+  var ptr = { x: 0, y: 0, amp: 0 };
+
+  function size() {
+    var r = hero.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, Math.round(r.width));
+    H = Math.max(320, Math.round(r.height));
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    cell = Math.max(12, Math.min(17, W / 88));
+    cols = Math.ceil(W / cell) + 1;
+    rows = Math.ceil(H / cell) + 1;
+    S = Math.sqrt(cols * rows);
+    T = new Float32Array(cols * rows);
+    T2 = new Float32Array(cols * rows);
+  }
+
+  function blob(cx, cy, amp, rad) {
+    var r = Math.ceil(rad * 2.2);
+    var x0 = Math.max(1, Math.floor(cx - r)), x1 = Math.min(cols - 2, Math.ceil(cx + r));
+    var y0 = Math.max(1, Math.floor(cy - r)), y1 = Math.min(rows - 2, Math.ceil(cy + r));
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        var dx = x - cx, dy = y - cy;
+        T[y * cols + x] += amp * Math.exp(-(dx * dx + dy * dy) / (rad * rad));
+      }
+    }
+  }
+
+  function step() {
+    t += 1;
+    /* Slow disturbances: a patch of sun and two draughts. */
+    blob(cols * (0.68 + 0.22 * Math.sin(t * 0.0021)), rows * (0.36 + 0.2 * Math.cos(t * 0.0017)), 0.036, S * 0.103);
+    blob(cols * (0.86 + 0.1 * Math.cos(t * 0.0013)), rows * (0.78 + 0.14 * Math.sin(t * 0.0026)), -0.033, S * 0.088);
+    blob(cols * (0.58 + 0.12 * Math.sin(t * 0.0011 + 2)), rows * (0.85 + 0.08 * Math.cos(t * 0.0019)), -0.024, S * 0.073);
+    if (ptr.amp > 0.002) {
+      blob(ptr.x / cell, ptr.y / cell, 0.11 * ptr.amp, S * 0.051);
+      ptr.amp *= 0.96;
+    }
+    var x, y, i, v, u;
+    for (y = 1; y < rows - 1; y++) {
+      for (x = 1; x < cols - 1; x++) {
+        i = y * cols + x; v = T[i];
+        u = -KP * v; if (u > UMAX) u = UMAX; else if (u < -UMAX) u = -UMAX;
+        T2[i] = v + A * (T[i - 1] + T[i + 1] + T[i - cols] + T[i + cols] - 4 * v) + u;
+      }
+    }
+    for (x = 0; x < cols; x++) { T2[x] = T2[cols + x]; T2[(rows - 1) * cols + x] = T2[(rows - 2) * cols + x]; }
+    for (y = 0; y < rows; y++) { T2[y * cols] = T2[y * cols + 1]; T2[y * cols + cols - 1] = T2[y * cols + cols - 2]; }
+    var s = T; T = T2; T2 = s;
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+    for (var sgn = -1; sgn <= 1; sgn += 2) {
+      ctx.strokeStyle = sgn > 0 ? WARM : COOL;
+      for (var k = 0; k < LEVELS.length; k++) {
+        var L = LEVELS[k] * sgn;
+        ctx.globalAlpha = Math.min(0.9, 0.3 + 0.12 * k);
+        ctx.beginPath();
+        for (var y = 0; y < rows - 1; y++) {
+          for (var x = 0; x < cols - 1; x++) {
+            var i = y * cols + x, a = T[i], b = T[i + 1], c = T[i + cols + 1], d = T[i + cols];
+            var idx = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (d > L ? 1 : 0);
+            if (idx === 0 || idx === 15) continue;
+            var px = x * cell, py = y * cell;
+            var tx = px + cell * (L - a) / (b - a), ty = py;
+            var rx = px + cell, ry = py + cell * (L - b) / (c - b);
+            var bx = px + cell * (L - d) / (c - d), by = py + cell;
+            var lx = px, ly = py + cell * (L - a) / (d - a);
+            switch (idx) {
+              case 1: case 14: ctx.moveTo(lx, ly); ctx.lineTo(bx, by); break;
+              case 2: case 13: ctx.moveTo(bx, by); ctx.lineTo(rx, ry); break;
+              case 3: case 12: ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); break;
+              case 4: case 11: ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); break;
+              case 6: case 9: ctx.moveTo(tx, ty); ctx.lineTo(bx, by); break;
+              case 7: case 8: ctx.moveTo(lx, ly); ctx.lineTo(tx, ty); break;
+              case 5: ctx.moveTo(lx, ly); ctx.lineTo(tx, ty); ctx.moveTo(bx, by); ctx.lineTo(rx, ry); break;
+              case 10: ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); break;
+            }
+          }
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function settle(n) { for (var k = 0; k < n; k++) step(); draw(); }
+
+  size();
+  settle(900);
+
+  var visible = true, last = 0, acc = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!visible || document.hidden) { last = ts; return; }
+    if (!last) last = ts;
+    acc += Math.min(50, ts - last); last = ts;
+    var n = 0;
+    while (acc >= 16.6 && n < 3) { step(); acc -= 16.6; n++; }
+    if (n) draw();
+  }
+  if (!reduce) {
+    requestAnimationFrame(loop);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(hero);
+    }
+    hero.addEventListener('pointermove', function (e) {
+      var r = hero.getBoundingClientRect();
+      ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.amp = 1;
+    }, { passive: true });
+  }
+
+  var timer = 0;
+  function refit() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var r = hero.getBoundingClientRect();
+      if (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 2) return;
+      size(); settle(reduce ? 900 : 300);
+    }, 160);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(refit).observe(hero);
+  else window.addEventListener('resize', refit);
+})();
+</script>
+</body>
+</html>
