@@ -60,7 +60,7 @@ button{font-family:inherit}
 
 <style>
 .hero{position:relative;overflow:hidden}
-#field{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.18),#000 66%);mask-image:linear-gradient(90deg,rgba(0,0,0,.18),#000 66%)}
+#field{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.45),#000 60%);mask-image:linear-gradient(90deg,rgba(0,0,0,.45),#000 60%)}
 .hero-in{position:relative;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:40px;align-items:end;padding-top:clamp(48px,7vw,92px);padding-bottom:clamp(40px,6vw,72px)}
 .role{margin:0 0 16px;color:var(--muted);font-size:16px;line-height:1.5}
 .role a{color:var(--muted)}
@@ -73,8 +73,11 @@ button{font-family:inherit}
 .links a.primary{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
 .links a.primary:hover{color:var(--bg);background:#DBC694}
 .links button{border-color:var(--gold);color:var(--gold)}
-.side{width:min(100%,250px);margin-left:auto}
-.field-note{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.side{width:min(100%,300px);margin-left:auto}
+.bubble{font-size:13.5px;line-height:1.55;color:var(--muted)}
+.bubble p{margin:0}
+.bubble-n{margin-top:12px!important;display:flex;gap:12px;align-items:baseline}
+.bubble-n b{font:500 44px/1 var(--display);color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:900px){.hero-in{grid-template-columns:minmax(0,1fr)}.side{margin:0;width:100%}#field{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%);mask-image:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%)}}
 </style>
 <section class="hero" id="top">
@@ -103,10 +106,10 @@ button{font-family:inherit}
       </ul>
     </div>
     <div class="side">
-      <p class="field-note">
-        <span class="en">The lines in the background are live isotherms. Move your pointer over them to add heat.</span>
-        <span class="zh" lang="zh-CN">背景中的线条是实时等温线，把指针移上去可以“加热”。</span>
-      </p>
+      <div class="bubble">
+        <p><span class="en">This room is yours. Move your pointer: comfort follows you and the rest of the room is left alone. Click anywhere to switch between winter and summer.</span><span class="zh" lang="zh-CN">这个房间归你。移动指针，舒适区会跟着你走，房间其余部分不去管它。点击任意位置可切换冬夏。</span></p>
+        <p class="bubble-n"><b><span id="share">0</span> %</b><span class="en">of the energy it would take to condition the whole room (<span id="season-en">winter</span>)</span><span class="zh" lang="zh-CN">相当于给整个房间<span id="season-zh">供暖</span>所需能量的比例</span></p>
+      </div>
     </div>
   </div>
 </section>
@@ -577,9 +580,9 @@ button{font-family:inherit}
   var COOL = css.getPropertyValue('--cool').trim() || '#74BBD2';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var A = 0.2, KP = 0.010, UMAX = 0.014;
-  var LEVELS = [0.5, 1, 1.5, 2, 2.5, 3];
+  var LEVELS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
   var W = 0, H = 0, dpr = 1, cell = 16, cols = 0, rows = 0, S = 0, T, T2;
-  var t = 0;
+  var t = 0, season = -1, share = 0;
   var ptr = { x: 0, y: 0, amp: 0 };
 
   function size() {
@@ -595,6 +598,8 @@ button{font-family:inherit}
     S = Math.sqrt(cols * rows);
     T = new Float32Array(cols * rows);
     T2 = new Float32Array(cols * rows);
+    T.fill(season * 4);
+    if (!ptr.set) { ptr.x = W * 0.72; ptr.y = H * 0.42; }
   }
 
   function blob(cx, cy, amp, rad) {
@@ -611,37 +616,40 @@ button{font-family:inherit}
 
   function step() {
     t += 1;
-    /* Slow disturbances: a patch of sun and two draughts. */
-    blob(cols * (0.68 + 0.22 * Math.sin(t * 0.0021)), rows * (0.36 + 0.2 * Math.cos(t * 0.0017)), 0.036, S * 0.103);
-    blob(cols * (0.86 + 0.1 * Math.cos(t * 0.0013)), rows * (0.78 + 0.14 * Math.sin(t * 0.0026)), -0.033, S * 0.088);
-    blob(cols * (0.58 + 0.12 * Math.sin(t * 0.0011 + 2)), rows * (0.85 + 0.08 * Math.cos(t * 0.0019)), -0.024, S * 0.073);
-    if (ptr.amp > 0.002) {
-      blob(ptr.x / cell, ptr.y / cell, 0.11 * ptr.amp, S * 0.051);
-      ptr.amp *= 0.96;
-    }
+    /* Slow weather patches keep the room uneven. */
+    blob(cols * (0.68 + 0.22 * Math.sin(t * 0.0021)), rows * (0.36 + 0.2 * Math.cos(t * 0.0017)), 0.02 * season, S * 0.103);
+    blob(cols * (0.3 + 0.2 * Math.cos(t * 0.0013)), rows * (0.7 + 0.14 * Math.sin(t * 0.0026)), 0.016 * season, S * 0.088);
+    var pcx = ptr.x / cell, pcy = ptr.y / cell, rz = S * 0.11, used = 0, dx, dy;
     var x, y, i, v, u;
     for (y = 1; y < rows - 1; y++) {
       for (x = 1; x < cols - 1; x++) {
         i = y * cols + x; v = T[i];
-        u = -KP * v; if (u > UMAX) u = UMAX; else if (u < -UMAX) u = -UMAX;
-        T2[i] = v + A * (T[i - 1] + T[i + 1] + T[i - cols] + T[i + cols] - 4 * v) + u;
+        dx = x - pcx; dy = y - pcy;
+        u = -0.09 * Math.exp(-(dx * dx + dy * dy) / (rz * rz)) * v;
+        used += Math.abs(u);
+        T2[i] = v + A * (T[i - 1] + T[i + 1] + T[i - cols] + T[i + cols] - 4 * v) + u + 0.004 * (season * 4 - v);
       }
     }
     for (x = 0; x < cols; x++) { T2[x] = T2[cols + x]; T2[(rows - 1) * cols + x] = T2[(rows - 2) * cols + x]; }
     for (y = 0; y < rows; y++) { T2[y * cols] = T2[y * cols + 1]; T2[y * cols + cols - 1] = T2[y * cols + cols - 2]; }
     var s = T; T = T2; T2 = s;
+    share += (used / (0.016 * (cols - 2) * (rows - 2)) - share) * 0.05;
   }
 
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    ctx.lineWidth = 1.1;
+    var gz = S * 0.11 * cell * 1.5, gr = ctx.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, gz);
+    gr.addColorStop(0, 'rgba(205,181,127,.30)'); gr.addColorStop(1, 'rgba(205,181,127,0)');
+    ctx.fillStyle = gr; ctx.fillRect(ptr.x - gz, ptr.y - gz, 2 * gz, 2 * gz);
+    var sh = document.getElementById('share'); if (sh) sh.textContent = Math.round(Math.min(1, share) * 100);
+    ctx.lineWidth = 1.3;
     ctx.lineCap = 'round';
     for (var sgn = -1; sgn <= 1; sgn += 2) {
       ctx.strokeStyle = sgn > 0 ? WARM : COOL;
       for (var k = 0; k < LEVELS.length; k++) {
         var L = LEVELS[k] * sgn;
-        ctx.globalAlpha = Math.min(0.9, 0.3 + 0.12 * k);
+        ctx.globalAlpha = Math.min(0.95, 0.5 + 0.12 * k);
         ctx.beginPath();
         for (var y = 0; y < rows - 1; y++) {
           for (var x = 0; x < cols - 1; x++) {
@@ -686,16 +694,34 @@ button{font-family:inherit}
     while (acc >= 16.6 && n < 3) { step(); acc -= 16.6; n++; }
     if (n) draw();
   }
+  var lastMove = 0;
+  function loop2(ts) {
+    if (ts - lastMove > 6000) { running = false; return; }
+    requestAnimationFrame(loop2);
+    step(); draw();
+  }
+  var running = false;
   if (!reduce) {
     requestAnimationFrame(loop);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(hero);
     }
-    hero.addEventListener('pointermove', function (e) {
-      var r = hero.getBoundingClientRect();
-      ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.amp = 1;
-    }, { passive: true });
   }
+  hero.addEventListener('pointermove', function (e) {
+    var r = hero.getBoundingClientRect();
+    ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.amp = 1; ptr.set = true;
+    lastMove = performance.now();
+    if (reduce && !running) { running = true; requestAnimationFrame(loop2); }
+  }, { passive: true });
+
+  hero.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('a,button')) return;
+    season = -season;
+    document.getElementById('season-en').textContent = season < 0 ? 'winter' : 'summer';
+    document.getElementById('season-zh').textContent = season < 0 ? '供暖' : '制冷';
+    lastMove = performance.now();
+    if (reduce && !running) { running = true; requestAnimationFrame(loop2); }
+  });
 
   var timer = 0;
   function refit() {
