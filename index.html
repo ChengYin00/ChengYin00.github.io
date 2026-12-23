@@ -309,7 +309,9 @@ button{font-family:inherit}
 .key i{display:block;flex:none;height:20px;color:var(--c,var(--text))}
 .key i svg{display:block;height:100%}
 .key .d i{background:var(--c);color:var(--bg);border-radius:50%;padding:3px}
-.viz .src{font-size:14px;margin-top:14px}
+.viz .src,.viz .src p{font-size:14px;margin-top:14px}
+.viz .src p{margin-top:8px}
+.viz summary{cursor:pointer;color:var(--muted);width:fit-content}
 .ico{display:block;height:34px;color:var(--gold);margin:0 0 10px}
 .ico svg{height:100%}
 </style>
@@ -362,7 +364,7 @@ button{font-family:inherit}
             <li style="--c:#74BBD2"><i data-ico="truckbat"></i><span class="en">Mobile storage</span><span class="zh" lang="zh-CN">移动储能车</span></li>
             <li class="d" style="--c:#F58058"><i data-ico="bolt"></i><span class="en">Damaged line</span><span class="zh" lang="zh-CN">受损线路</span></li>
           </ul>
-          <p class="src"><span class="en">The case study replays the published result for the IEEE 33-node system: over the whole recovery, 32 % less load is shed than with a fixed number of microgrids. Curves are measured on the figures of the paper. The second view applies only the zoning rule, without power flow or optimization.</span><span class="zh" lang="zh-CN">论文案例回放 IEEE 33 节点系统的已发表结果：整个恢复过程的切负荷量比微电网数量固定时少 32 %，曲线由论文插图量取。“自己动手”只演示分区规则，不含潮流与优化计算。</span></p>
+          <p class="src"><span class="en">The case study replays the published result for the IEEE 33-node system: over the whole recovery, 32 % less load is shed than with a fixed number of microgrids. Curves are measured on the figures of the paper. “Try it yourself” shows the zoning rule only: zones grow from their roots to the nearest buses, without power flow or optimization.</span><span class="zh" lang="zh-CN">论文案例回放 IEEE 33 节点系统的已发表结果：整个恢复过程的切负荷量比微电网数量固定时少 32 %，曲线由论文插图量取。“自己动手”只演示分区规则：各分区从根节点向最近的节点扩展，不含潮流与优化计算。</span></p>
         </div>
       </li>
       <li data-type="journal">
@@ -401,7 +403,12 @@ button{font-family:inherit}
             <li class="d" style="--c:#74BBD2"><i data-ico="wind"></i><span class="en">Wind</span><span class="zh" lang="zh-CN">风电</span></li>
             <li><span class="en">Gold: main grid. Blue: island on its own sources. Grey: no supply. The number on a fault is its place in the crew’s plan.</span><span class="zh" lang="zh-CN">金色：主网供电。蓝色：孤岛靠自身电源运行。灰色：停电。故障旁的数字是该队伍计划中的次序。</span></li>
           </ul>
-          <p class="src"><span class="en">Solved live in your browser with a simplified model: 33-bus loads, source limits and travel times, but no power flow. In the case study of the paper, repairs finish 45 minutes earlier with the rolling plan, at 18:00 instead of 18:45.</span><span class="zh" lang="zh-CN">由浏览器用简化模型实时求解：考虑 33 节点负荷、电源容量和路程时间，不含潮流计算。论文算例中，滚动方案的修复完成时间由 18:45 提前到 18:00，早 45 分钟。</span></p>
+          <p class="src"><span class="en">Computed live in your browser with a small model of its own, not the optimization model of the paper. In the case study of the paper, repairs finish 45 minutes earlier with the rolling plan, at 18:00 instead of 18:45.</span><span class="zh" lang="zh-CN">由浏览器用一个独立的小模型实时计算，并非论文中的优化模型。论文算例中，滚动方案的修复完成时间由 18:45 提前到 18:00，早 45 分钟。</span></p>
+          <details class="src">
+            <summary><span class="en">What the live model assumes</span><span class="zh" lang="zh-CN">实时模型的假设</span></summary>
+            <p class="en">Loads are the constant values of the IEEE 33-bus system, 3715 kW in total. Sources follow Table II of the paper, and storage starts at 50 % charge and stops at 10 %. The sun follows a clear day from 6:00 to 20:00, and wind stays at half power. Repairs take 15 to 45 minutes, trips up to 50 minutes, and trucks connect at buses 14, 19 and 30. An island serves as much load as its sources can carry in active power. Voltage limits, reactive power and tie lines are left out. Crews and trucks are planned by a search for little unserved energy and early completion, which does not guarantee the best plan.</p>
+            <p class="zh" lang="zh-CN">负荷取 IEEE 33 节点系统的标准值并保持不变，共 3715 kW。电源参数取自论文表 II，储能从 50 % 电量开始放电，到 10 % 停止。光照按 6:00 至 20:00 的晴天曲线，风电保持半功率。每处抢修 15 至 45 分钟，单程路途不超过 50 分钟，移动电源可接入节点 14、19、30。孤岛按有功平衡尽量多供负荷，不考虑电压、无功和联络线。抢修队和车辆的安排由搜索得到，目标是少停电、早修完，不保证是最优方案。</p>
+          </details>
         </div>
       </li>
       <li data-type="conference">
