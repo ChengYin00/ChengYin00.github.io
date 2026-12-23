@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cheng Yin homepage</title>
-<meta name="claude:search" content="Personal academic homepage of a doctoral researcher working on energy system optimization and human thermal comfort. Visitors read the research focus, career path, publications and honors, switch between English and Chinese, filter publications, copy citations and download a CV as a PDF built from the page. Dark petrol background with champagne serif type, a live simulated room behind the page and an interactive distribution network. Also an academic portfolio, online CV or personal website.">
+<meta name="claude:search" content="Personal academic homepage of a doctoral researcher working on energy system optimization and human thermal comfort. Visitors read the research focus, career path, publications and honors, switch between English and Chinese, filter publications, copy citations and download a CV as a PDF built from the page. Dark petrol background with champagne serif type, a live simulated room behind the page and an interactive figure for each journal paper. Also an academic portfolio, online CV or personal website.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Hanken+Grotesk:wght@400;500;600&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
@@ -145,15 +145,6 @@ button{font-family:inherit}
 .trio p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55}
 .tools{margin:10px 0 0;color:var(--muted);font-size:15.5px}
 .duo + .tools{margin-top:34px}
-.net{margin:44px 0 0;border-top:1px solid var(--line);padding-top:22px}
-.net h3{font:500 27px/1.2 var(--display);margin:0 0 6px}
-.net p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55;max-width:44em}
-#grid{display:block;width:100%;margin:14px 0 6px;touch-action:manipulation}
-.net .state{color:var(--text);min-height:3.1em}
-.net-b{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
-.key{list-style:none;display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 10px;padding:0;color:var(--muted);font-size:13.5px}
-.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;border:1.5px solid var(--c);background:var(--c)}
-.key .ring i{background:transparent}
 .tools strong{color:var(--text);font-weight:600;margin-right:10px}
 @media(max-width:760px){.duo,.trio{grid-template-columns:minmax(0,1fr);gap:22px}}
 </style>
@@ -177,23 +168,6 @@ button{font-family:inherit}
     <p class="tools"><strong><span class="en">Methods</span><span class="zh" lang="zh-CN">方法</span></strong><span class="en">Mixed-integer and convex optimization, optimal control, reinforcement learning, graph neural networks, physics-informed learning</span><span class="zh" lang="zh-CN">混合整数与凸优化、最优控制、强化学习、图神经网络、物理信息学习</span></p>
     <p class="tools"><strong><span class="en">Tools</span><span class="zh" lang="zh-CN">工具</span></strong>Python, PyTorch, MATLAB/Simulink, EnergyPlus, Gurobi, YALMIP, CVXPY, LaTeX<span class="en">, and AI tools</span><span class="zh" lang="zh-CN">，以及 AI 工具</span></p>
     <p class="tools"><strong><span class="en">Languages</span><span class="zh" lang="zh-CN">语言</span></strong><span class="en">Chinese (native), English (fluent)</span><span class="zh" lang="zh-CN">中文（母语），英语（流利）</span></p>
-    <div class="net">
-      <h3><span class="en">Break this power grid</span><span class="zh" lang="zh-CN">试着弄坏这张电网</span></h3>
-      <p><span class="en">Cut a line, or send a storm. Switches bring supply in another way, and what stays cut off survives as small microgrids until the repair crew arrives.</span><span class="zh" lang="zh-CN">切断一条线路，或者来一场风暴。开关会从别的路径恢复供电，仍被隔开的部分以微电网的形式撑到抢修队到来。</span></p>
-      <canvas id="grid" role="img" aria-label="Distribution network with 33 buses, 32 lines and 5 tie switches"></canvas>
-      <ul class="key">
-        <li style="--c:#F0CD86"><i></i><span class="en">Main grid</span><span class="zh" lang="zh-CN">主网供电</span></li>
-        <li style="--c:#74BBD2"><i></i><span class="en">Microgrid</span><span class="zh" lang="zh-CN">微电网供电</span></li>
-        <li class="ring" style="--c:#74BBD2"><i></i><span class="en">Local source</span><span class="zh" lang="zh-CN">本地电源</span></li>
-        <li class="ring" style="--c:#7F979E"><i></i><span class="en">No supply</span><span class="zh" lang="zh-CN">停电</span></li>
-      </ul>
-      <p class="state" id="grid-msg" aria-live="polite"></p>
-      <div class="net-b">
-        <button type="button" class="pill" id="storm"><span class="en">Send a storm</span><span class="zh" lang="zh-CN">来一场风暴</span></button>
-        <button type="button" class="pill" id="crew" disabled><span class="en">Send the repair crew</span><span class="zh" lang="zh-CN">派出抢修队</span></button>
-      </div>
-      <p><small><span class="en">A simplified illustration on the IEEE 33-bus test feeder. It follows simple rules, not the optimization models in my papers.</span><span class="zh" lang="zh-CN">基于 IEEE 33 节点测试系统的简化演示，只按简单规则运行，并非论文中的优化模型。</span></small></p>
-    </div>
   </div>
 </section>
 
@@ -316,6 +290,21 @@ button{font-family:inherit}
 .cite p{margin:0 0 10px}
 .copy{font-weight:500;font-size:13px;line-height:1;padding:8px 12px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
 .copy:hover{background:var(--gold);color:var(--bg)}
+.viz{margin:20px 0 0;padding:20px clamp(14px,2.4vw,22px) 18px;border:1px solid var(--line);border-radius:14px;background:rgba(13,30,37,.78)}
+.viz h3{font:500 26px/1.2 var(--display);margin:0 0 6px;text-wrap:balance}
+.viz p{margin:0;color:var(--muted);font-size:15px;line-height:1.55;max-width:46em}
+.viz canvas{display:block;width:100%}
+.viz .map{margin:12px 0 0}
+.viz .tl{margin:8px 0 0;cursor:ew-resize;touch-action:pan-y;border-radius:4px}
+.viz .say{color:var(--text);min-height:3.1em;margin-top:6px}
+.viz .say b{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px}
+.viz-b{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.viz .key{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;padding:0;color:var(--muted);font-size:13px}
+.viz .key li{padding:0;border:0}
+.key i{display:inline-block;min-width:16px;height:16px;margin-right:6px;border-radius:3px;background:var(--c);color:var(--bg);font:600 11px/16px var(--body);text-align:center}
+.key .o i{border-radius:50%}
+.key .x i{background:none;color:#F5925E;font-size:15px}
+.viz .src{font-size:13px;margin-top:12px}
 </style>
 <section class="sec" id="publications">
   <h2><span class="en">Publications</span><span class="zh" lang="zh-CN">论文</span></h2>
@@ -337,6 +326,22 @@ button{font-family:inherit}
           <a data-cv="url" href="https://doi.org/10.1109/TSG.2024.3435445"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
           <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c1">C. Yin, X. Wu, and X. Wang, "Two-stage resilient recovery of unbalanced distribution system considering intelligent zoning and merging of microgrids," IEEE Transactions on Smart Grid, vol. 15, no. 6, pp. 5555–5567, 2024, doi: 10.1109/TSG.2024.3435445.</p><button type="button" class="copy" id="copy-c1" data-copy="c1"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
         </div>
+        <div class="viz" id="viz-izmm">
+          <h3><span class="en">Microgrids that split and merge while the crews work</span><span class="zh" lang="zh-CN">抢修的同时，微电网自主分裂与融合</span></h3>
+          <p><span class="en">Stage one finds the shortest possible repair time, 2.10 hours here. Stage two restores as much load as it can within that window: each microgrid chooses when to stand alone and when to join others.</span><span class="zh" lang="zh-CN">第一阶段求出最短修复时间（本例为 2.10 小时）；第二阶段在这段时间内尽可能多地恢复负荷，每个微电网自行决定何时独立、何时合并。</span></p>
+          <canvas class="map" role="img" aria-label="Map of the 33-node network with its zones, repair crews and mobile power sources"></canvas>
+          <p class="say"></p>
+          <canvas class="tl" role="slider" tabindex="0" aria-label="Time during the recovery"></canvas>
+          <div class="viz-b"><button type="button" class="pill play"></button></div>
+          <ul class="key">
+            <li class="o" style="--c:#ECE6D8"><i>1</i><span class="en">Repair crew</span><span class="zh" lang="zh-CN">抢修队</span></li>
+            <li style="--c:#F0CD86"><i>G</i><span class="en">Mobile generator</span><span class="zh" lang="zh-CN">移动发电车</span></li>
+            <li style="--c:#74BBD2"><i>B</i><span class="en">Mobile battery</span><span class="zh" lang="zh-CN">移动储能车</span></li>
+            <li class="x"><i>✕</i><span class="en">Damaged line</span><span class="zh" lang="zh-CN">受损线路</span></li>
+            <li><span class="en">Each outline is one zone. Point at a bus to list it.</span><span class="zh" lang="zh-CN">每个轮廓是一个分区，指向节点可查看成员。</span></li>
+          </ul>
+          <p class="src"><span class="en">Total load shedding is 3088 kW, against 4555 kW when the number of microgrids is fixed. Replays Case 1 of the paper, IEEE 33-node system. Curve values are read off its figures.</span><span class="zh" lang="zh-CN">总切负荷为 3088 kW，而微电网数量固定时为 4555 kW。回放论文 Case 1（IEEE 33 节点系统），曲线数值读自论文插图。</span></p>
+        </div>
       </li>
       <li data-type="journal">
         <p class="pub-t">Multi-Overlapping Disaster Rolling Recovery of Unbalanced Distribution Systems Collaborated with Repair Crews and Mobile Power Sources</p>
@@ -346,6 +351,25 @@ button{font-family:inherit}
         <div class="pub-x">
           <a data-cv="url" href="https://doi.org/10.1016/j.segan.2024.101508"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
           <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c2">C. Yin, X. Wu, Y. Fan, W. He, and X. Wang, "Multi-overlapping disaster rolling recovery of unbalanced distribution systems collaborated with repair crews and mobile power sources," Sustainable Energy, Grids and Networks, vol. 39, Art. no. 101508, 2024, doi: 10.1016/j.segan.2024.101508.</p><button type="button" class="copy" id="copy-c2" data-copy="c2"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
+        </div>
+        <div class="viz" id="viz-roll">
+          <h3><span class="en">When a second disaster hits before the first is repaired</span><span class="zh" lang="zh-CN">第一场灾害还没修完，第二场又来了</span></h3>
+          <p><span class="en">The rolling model replans from the exact state at that moment: where each crew is, what is already repaired and what has just failed. The usual approach treats the two disasters as separate jobs.</span><span class="zh" lang="zh-CN">滚动模型从灾害叠加那一刻的真实状态重新规划：每支队伍在哪里、哪些已经修好、哪些刚刚受损。传统做法则把两场灾害当成两次独立的抢修。</span></p>
+          <div class="viz-b" role="group" aria-label="Recovery plan">
+            <button type="button" class="chip" data-plan="roll" aria-pressed="true"><span class="en">Rolling plan</span><span class="zh" lang="zh-CN">滚动重规划</span></button>
+            <button type="button" class="chip" data-plan="sep" aria-pressed="false"><span class="en">Two separate plans</span><span class="zh" lang="zh-CN">分两次处理</span></button>
+          </div>
+          <canvas class="map" role="img" aria-label="Map of the 33-node network with damaged lines and the routes of two repair crews"></canvas>
+          <p class="say"></p>
+          <canvas class="tl" role="slider" tabindex="0" aria-label="Time during the recovery"></canvas>
+          <div class="viz-b"><button type="button" class="pill play"></button></div>
+          <ul class="key">
+            <li class="o" style="--c:#F0CD86"><i>1</i><span class="en">Repair crew 1</span><span class="zh" lang="zh-CN">抢修队 1</span></li>
+            <li class="o" style="--c:#74BBD2"><i>2</i><span class="en">Repair crew 2</span><span class="zh" lang="zh-CN">抢修队 2</span></li>
+            <li class="x"><i>✕</i><span class="en">Damaged line</span><span class="zh" lang="zh-CN">受损线路</span></li>
+            <li><span class="en">Each colour is one connected zone. Hollow buses have no supply.</span><span class="zh" lang="zh-CN">每种颜色是一个连通区，空心节点停电。</span></li>
+          </ul>
+          <p class="src"><span class="en">Repairs finish at 18:00 instead of 18:45, and total load shedding is 3936 kW instead of 4208 kW. Follows Cases 1 and 2 of the paper, IEEE 33-node system. Repair order, repair times and finishing times are as published; travel times are drawn schematically.</span><span class="zh" lang="zh-CN">修复完成时间由 18:45 提前到 18:00，总切负荷由 4208 kW 降到 3936 kW。依据论文 Case 1 与 Case 2（IEEE 33 节点系统）：抢修顺序、修复时长和完成时间与论文一致，途中时间为示意。</span></p>
         </div>
       </li>
       <li data-type="conference">
@@ -614,5 +638,6 @@ button{font-family:inherit}
 })();
 </script>
 <script src="fx.js"></script>
+<script src="papers.js"></script>
 </body>
 </html>
