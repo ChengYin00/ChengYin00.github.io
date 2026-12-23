@@ -3,8 +3,8 @@
    1) IEEE Trans. Smart Grid 15(6), 2024. "Case study" replays Case 1: switch states and zones
       from Fig. 14, crews and trucks from Figs. 10 to 12, sources from Tables II and III, load
       shedding measured on Figs. 7 and 8. "Try it" shows the zoning rule itself.
-   2) Sustain. Energy Grids Netw. 39, 2024. A simplified live model of rolling recovery: standard
-      33-bus loads, sources of Table II, no power flow. Not the MILP of the paper. */
+   2) Sustain. Energy Grids Netw. 39, 2024. A small live model of rolling recovery, solved in the
+      browser by recovery(): active power only. Not the MILP of the paper. */
 (function () {
   'use strict';
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,8 +53,8 @@
   for (i = 1; i < 33; i++) if (i !== 18 && i !== 22 && i !== 25) line(i, i + 1);
   line(2, 19); line(3, 23); line(6, 26);
   line(8, 21, 1, [[7, 0.7]]); line(9, 15, 1, [[8, -0.48], [14, -0.48]]); line(12, 22, 1, [[11, 1.35]]); line(18, 33, 1, [[17, -0.95]]); line(25, 29, 1);
-  var DEPOT = { crew: [0, -1.35], gen: [13.6, -1.9], bat: [16, -1.9] };
-  var DOCK = { 14: { gen: [12.1, 0.78], bat: [14.1, 0.78] }, 30: { gen: [8.6, -1.72], bat: [10.5, -1.72] }, 19: { gen: [-0.4, 1.35], bat: [-0.4, 0.75] }, 25: { gen: [5.6, -1.9], bat: [5.6, -1.45] } };
+  var DEPOT = { crew: [0, -1.35], gen: [14.8, -1.9] };
+  var DOCK = { 14: { gen: [12.1, 0.78], bat: [14.1, 0.78] }, 30: { gen: [8.6, -1.72], bat: [10.5, -1.72] }, 19: { gen: [-0.4, 1.35], bat: [-0.4, 0.75] } };
 
   function ranges(list) {
     var out = [], s = list[0], p = s;
@@ -68,7 +68,7 @@
     var map = fig.querySelector('.map'), tl = fig.querySelector('.tl'), say = fig.querySelector('.say'), btn = fig.querySelector('.play');
     var g = map.getContext('2d'), c = tl.getContext('2d'), fa = document.createElement('canvas'), fb = document.createElement('canvas');
     var W = 0, H = 0, TW = 0, TH = 0, L = 0, R = 14, q = 1, tall = false, ux = 1, uy = 1, r0 = 15, big = 1, fs = 11;
-    var tau = 0, playing = false, visible = false, started = false, looping = false, last = 0, awake = 0, hover = 0, over = -1, bolts = [], noteKey = '', t = 0, lab = '', dirty = true;
+    var crews = 2, tau = 0, playing = false, visible = false, started = false, looping = false, last = 0, awake = 0, hover = 0, over = -1, bolts = [], noteKey = '', t = 0, lab = '', dirty = true;
     var ln = LINES.map(function () { return { on: 0, ph: Math.random(), dir: 0, pts: null, len: 0 }; });
     var bus = XY.map(function () { return { col: GOLD.slice(), lit: 1, zone: 0 }; });
     var zones = [];
@@ -110,7 +110,7 @@
         var z = { list: [s] }; seen[s] = 1;
         for (var h = 0; h < z.list.length; h++) (adj[z.list[h]] || []).forEach(function (e) { if (seen[e[0]]) return; seen[e[0]] = 1; z.list.push(e[0]); ln[e[1]].dir = e[2]; });
         var has = function (b) { return z.list.indexOf(b) >= 0; };
-        z.main = has(1); z.live = z.main || cfg.sources.some(has) || (st.fed || []).some(has);
+        z.main = has(1); z.live = z.main || (st.info ? st.info(z.list[0]).on : cfg.sources.some(has));
         z.col = z.main ? GOLD : !z.live ? DARK : st.roots ? { 10: GREEN, 20: LILAC, 24: BLUE, 26: PINK, 29: CORAL, 3: CREAM }[s] || BLUE : cfg.plain ? BLUE : has(23) ? BLUE : has(10) ? GREEN : has(20) ? LILAC : CORAL;
         zones.push(z);
         z.list.forEach(function (b) { bus[b].zone = zones.length - 1; });
@@ -143,37 +143,35 @@
     /* Trips follow a gentle arc, so that they stay clear of the lines. */
     function arc(A, B) { var dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy) || 1, k = Math.min(54, d * 0.2), n = tall ? (dy > 0 ? 1 : -1) : dx > 0 ? 1 : -1; return { A: A, B: B, d: d, M: [(A[0] + B[0]) / 2 + dy / d * k * n, (A[1] + B[1]) / 2 - dx / d * k * n] }; }
     function on(a, s) { var m = 1 - s; return [m * m * a.A[0] + 2 * m * s * a.M[0] + s * s * a.B[0], m * m * a.A[1] + 2 * m * s * a.M[1] + s * s * a.B[1]]; }
-    function home(v) { var p = pt(DEPOT[v.kind]), k = +v.tag - 1; return v.kind === 'crew' ? [p[0] + (tall ? 30 : 38) * big + (k % 2) * 34 * big, p[1] - 8 + (k >> 1) * 34 * big] : p; }
+    /* Depots: a building with one bay per vehicle. */
+    function depot(kind) {
+      var crew = kind === 'crew', n = crew ? crews : 2, cols = crew ? 2 : tall ? 1 : 2, rows = Math.ceil(n / cols), bw = (crew ? 42 : 56) * big, bh = (crew ? 38 : 36) * big, w = cols * bw + 10 * big, h = rows * bh + 6 * big, p = pt(DEPOT[crew ? 'crew' : 'gen']);
+      return { x: clamp(p[0], w / 2 + 8, W - w / 2 - 8), y: Math.max(p[1], h / 2 + 20 * big), w: w, h: h, bw: bw, bh: bh, cols: cols, rows: rows };
+    }
+    function home(v) { var d = depot(v.kind), k = v.kind === 'crew' ? +v.tag - 1 : v.kind === 'gen' ? 0 : 1; return [d.x + (k % d.cols - (d.cols - 1) / 2) * d.bw, d.y + ((k / d.cols | 0) - (d.rows - 1) / 2) * d.bh]; }
     function spot(v, s) {
       if (s.bus) return pt(DOCK[s.bus][v.kind]);
-      if (!s.line) return home(v);
+      if (s.home) return home(v);
       var n = ln[ID[s.line]], p = mid(s.line), flat = Math.abs(n.pts[1][0] - n.pts[0][0]) > Math.abs(n.pts[1][1] - n.pts[0][1]);
       return flat ? [p[0], p[1] - 34 * big - 4] : [p[0] + (tall ? -36 : 36 * big), p[1]];
     }
-    /* Where a vehicle is at time tau. A stop may carry d, the time of departure towards it,
-       and h, when that trip starts at the depot. */
+    /* Where a vehicle is at time tau. Every stop has a (arrival) and b (end of work or stay);
+       d is the departure towards it, by default the end of the stop before. */
     function place(v) {
-      var p = home(v), t0 = 0, away = false, s, P;
-      function back(u, until) { var E = home(v), a = arc(u, E), f = clamp((tau - until) / 1.6, 0, 1); f = f * f * (3 - 2 * f); return a.d < 4 ? { p: E } : { p: on(a, f), go: f < 1, left: E[0] < u[0] }; }
+      var p = home(v), t0 = 0, was = { home: 1 };
       for (var j = 0; j < v.stops.length; j++) {
-        s = v.stops[j]; P = spot(v, s);
-        if (tau < s.a) {
-          var dep = s.d === undefined ? t0 : s.d, r;
-          if (tau < dep) { r = s.h && away ? back(p, t0) : { p: p }; r.next = j; return r; }
-          if (s.h) p = home(v);
-          var f = clamp((tau - dep) / (s.a - dep || 1), 0, 1), z = f * f * (3 - 2 * f), a = arc(p, P);
-          if (a.d < 4) { if (!s.bus) return { p: p, next: j }; var o = Math.sin(f * Math.PI) * 40; return { p: tall ? [p[0] - o, p[1]] : [p[0], p[1] + (p[1] > H / 2 ? o : -o)], next: j, go: true, left: f > 0.5 }; }
-          return { p: on(a, z), next: j, go: true, left: P[0] < p[0], path: a, s: z };
-        }
-        if (tau <= s.b) return { p: P, next: j, at: s, work: s.line ? (tau - s.a) / (s.b - s.a) : 0 };
-        p = P; t0 = s.b; away = !!(s.line || s.bus);
+        var s = v.stops[j], P = spot(v, s), dep = s.d === undefined ? t0 : s.d;
+        if (tau < dep) return { p: p, next: j, home: was.home };
+        if (tau < s.a) { var f = clamp((tau - dep) / (s.a - dep || 1), 0, 1), z = f * f * (3 - 2 * f), a = arc(p, P); return { p: on(a, z), next: j, go: true, left: P[0] < p[0], path: a, s: z }; }
+        if (tau <= s.b) return { p: P, next: j, at: s.home ? null : s, home: s.home, work: s.line ? (tau - s.a) / (s.b - s.a) : 0 };
+        p = P; t0 = s.b; was = s;
       }
-      r = back(p, t0); r.next = v.stops.length; return r;
+      return { p: p, next: v.stops.length, home: was.home };
     }
 
     function drawMap(k, flow) {
       var st = cfg.state(tau), x, y, p, b, m, move = 0;
-      topology(st);
+      topology(st); crews = st.crews || 2;
       LINES.forEach(function (l, j) { var d = ((st.closed[j] ? 1 : 0) - ln[j].on) * k; ln[j].on += d; move += Math.abs(d); });
       for (b = 1; b <= 33; b++) { var z = zones[bus[b].zone]; for (m = 0; m < 3; m++) { var dc = (z.col[m] - bus[b].col[m]) * k; bus[b].col[m] += dc; move += Math.abs(dc) / 99; } bus[b].lit += ((z.live ? 1 : 0) - bus[b].lit) * k; }
       if (move > 0.004) dirty = true;
@@ -204,10 +202,10 @@
       var vs = cfg.vehicles(tau).map(function (v) { var r = place(v); r.v = v; return r; });
       vs.forEach(function (r) {
         if (!r.at || !r.at.bus) return;
-        var n = pt(XY[r.at.bus]), v = r.p, col = r.v.col, side = tall || Math.abs(n[1] - v[1]) < 30, tx = v[0] + (side ? (n[0] > v[0] ? 20 : -20) * big : 0), ty = v[1] + (side ? 0 : (n[1] < v[1] ? -14 : 14) * big);
+        var kw = r.at.kw(tau), n = pt(XY[r.at.bus]), v = r.p, col = r.v.col, side = tall || Math.abs(n[1] - v[1]) < 30, tx = v[0] + (side ? (n[0] > v[0] ? 20 : -20) * big : 0), ty = v[1] + (side ? 0 : (n[1] < v[1] ? -14 : 14) * big);
         var cb = { A: [tx, ty], B: n, M: side ? [(tx + n[0]) / 2, v[1]] : [tx, (ty + n[1]) / 2] };
-        [[8, 0.22], [3, 1]].forEach(function (w) { g.strokeStyle = rgba(col, w[1]); g.lineWidth = w[0]; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(cb.M[0], cb.M[1], n[0], n[1]); g.stroke(); });
-        g.fillStyle = '#FFFAEA'; for (var i = 0; i < 3; i++) { var u = on(cb, (i / 3 + t * 0.012) % 1); g.beginPath(); g.arc(u[0], u[1], 2.1, 0, 7); g.fill(); }
+        (kw > 0 ? [[8, 0.22], [3, 1]] : [[2, 0.55]]).forEach(function (w) { g.strokeStyle = rgba(col, w[1]); g.lineWidth = w[0]; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(cb.M[0], cb.M[1], n[0], n[1]); g.stroke(); });
+        if (!(kw > 0)) return; g.fillStyle = '#FFFAEA'; for (var i = 0; i < 3; i++) { var u = on(cb, (i / 3 + t * 0.012) % 1); g.beginPath(); g.arc(u[0], u[1], 2.1, 0, 7); g.fill(); }
         var pu = 0.5 + 0.5 * Math.sin(t * 0.08); g.strokeStyle = rgba(col, 0.95 - 0.5 * pu); g.lineWidth = 2.6; g.beginPath(); g.arc(n[0], n[1], r0 + 2 + pu * 4, 0, 7); g.stroke();
       });
 
@@ -241,7 +239,7 @@
           var ag = tau - st.fix[j]; if (ag >= 0 && ag < 1.2) { g.globalAlpha = Math.min(1, (1.2 - ag) * 2); g.fillStyle = '#92CC9E'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); g.stroke(); icon(g, 'tick', x, y, 14 * big, INK); g.globalAlpha = 1; }
         }
       });
-      if (vs.length) { hut(DEPOT.crew, isZh() ? '抢修基地' : 'Crew depot'); hut([14.8, -1.9], isZh() ? '移动电源车库' : 'Truck depot'); }
+      if (vs.length) { hut('crew', isZh() ? '抢修基地' : 'Crew depot', vs); hut('gen', isZh() ? '移动电源车库' : 'Truck depot', vs); }
       vs.forEach(function (r) { if (r.v.kind !== 'crew') truck(r); }); vs.forEach(function (r) { if (r.v.kind === 'crew') crew(r); });
       bolts = bolts.filter(function (w) {
         g.strokeStyle = 'rgba(255,240,214,' + w.life + ')'; g.shadowColor = '#F0B27A'; g.shadowBlur = 18; g.lineWidth = 1 + 2.4 * w.life; g.beginPath();
@@ -255,20 +253,23 @@
       g.fillStyle = INK; g.strokeStyle = rgba(r.v.col, 1); g.lineWidth = 1.5; g.beginPath(); g.arc(bx, by, 7.4 * big, 0, 7); g.fill(); g.stroke(); g.fillStyle = rgba(r.v.col, 1); g.font = '600 ' + 10.5 * big + 'px ' + SANS; g.fillText(r.v.tag, bx, by + 3.7 * big);
     }
     function truck(r) {
-      var w = 42 * big, x = r.p[0], y = r.p[1]; g.globalAlpha = r.at || r.go ? 1 : 0.6;
-      g.fillStyle = 'rgba(13,30,37,.88)'; g.beginPath(); g.rect(x - w / 2 - 3, y - w / 3 - 2, w + 6, w * 0.7 + 3); g.fill();
-      icon(g, r.v.kind === 'gen' ? 'truckgen' : 'truckbat', x, y, w, rgba(r.v.col, 1), r.go && r.left); g.globalAlpha = 1;
-      if (r.at) { var above = !tall && r.at.bus === 30; g.fillStyle = rgba(r.v.col, 1); g.font = '600 ' + fs + 'px ' + SANS; g.fillText(r.at.kw + ' kW', x, y + (above ? -w * 0.36 - 6 : w * 0.36 + 13)); }
+      var w = 42 * big, x = r.p[0], y = r.p[1];
+      if (!r.home) { g.fillStyle = 'rgba(13,30,37,.88)'; g.beginPath(); g.rect(x - w / 2 - 3, y - w / 3 - 2, w + 6, w * 0.7 + 3); g.fill(); }
+      icon(g, r.v.kind === 'gen' ? 'truckgen' : 'truckbat', x, y, w, rgba(r.v.col, 1), r.go && r.left);
+      if (r.at) { var above = !tall && r.at.bus === 30; g.fillStyle = rgba(r.v.col, 1); g.font = '600 ' + fs + 'px ' + SANS; g.fillText(Math.round(r.at.kw(tau)) + ' kW', x, y + (above ? -w * 0.36 - 6 : w * 0.36 + 13)); }
     }
-    function hut(u, name) {
-      var p = pt(u), s = tall ? 15 : 21; g.strokeStyle = 'rgba(206,218,219,.6)'; g.lineWidth = 1.6; g.beginPath();
-      g.moveTo(p[0] - s, p[1] - s * 0.35); g.lineTo(p[0], p[1] - s * 1.1); g.lineTo(p[0] + s, p[1] - s * 0.35); g.moveTo(p[0] - s * 0.75, p[1] - s * 0.45); g.lineTo(p[0] - s * 0.75, p[1] + s * 0.75); g.lineTo(p[0] + s * 0.75, p[1] + s * 0.75); g.lineTo(p[0] + s * 0.75, p[1] - s * 0.45); g.stroke();
-      g.fillStyle = 'rgba(206,218,219,.85)'; g.font = '500 ' + fs + 'px ' + SANS; g.fillText(name, clamp(p[0], 36, W - 40), p[1] + s * 0.75 + 15);
+    /* A depot. Vehicles that are out leave a faint outline in their bay. */
+    function hut(kind, name, vs) {
+      var d = depot(kind), x = d.x - d.w / 2, y = d.y - d.h / 2, rf = 15 * big;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + d.h); g.lineTo(x + d.w, y + d.h); g.lineTo(x + d.w, y); g.fillStyle = 'rgba(206,218,219,.09)'; g.fill(); g.strokeStyle = 'rgba(206,218,219,.75)'; g.lineWidth = 1.8; g.stroke();
+      g.beginPath(); g.moveTo(x - 6 * big, y + 1); g.lineTo(d.x, y - rf); g.lineTo(x + d.w + 6 * big, y + 1); g.closePath(); g.fillStyle = 'rgba(206,218,219,.22)'; g.fill(); g.stroke();
+      vs.forEach(function (r) { if ((r.v.kind === 'crew') !== (kind === 'crew') || r.home) return; var p = home(r.v), c = r.v.kind === 'crew'; icon(g, c ? 'crew' : r.v.kind === 'gen' ? 'truckgen' : 'truckbat', p[0], p[1], (c ? 22 : 40) * big, rgba(r.v.col, 0.2)); });
+      g.fillStyle = 'rgba(206,218,219,.9)'; g.font = '500 ' + fs + 'px ' + SANS; g.fillText(name, clamp(d.x, 40, W - 44), y + d.h + 15);
     }
     function route(r, max) {
       var v = r.v, p = r.p;
       v.stops.slice(r.next + (r.at ? 1 : 0)).slice(0, max).forEach(function (s, j) {
-        if (!s.line && !s.bus) { p = home(v); return; } var P = s.line ? mid(s.line) : spot(v, s), a = arc(p, P); p = P; if (a.d < 30) return;
+        if (s.home && (j || !r.go)) return; var P = s.line ? mid(s.line) : spot(v, s), a = arc(p, P); p = P; if (a.d < 30) return;
         g.strokeStyle = g.fillStyle = rgba(v.col, max === 1 ? 0.75 : j ? 0.3 : 0.95); g.lineWidth = j ? 1.5 : 2.6; g.setLineDash([7, 6]); g.lineDashOffset = -t * 0.4; g.beginPath();
         var s0 = Math.min(0.4, 17 * big / a.d), s1 = 1 - Math.min(0.4, 21 * big / a.d); for (var k = 0; k <= 20; k++) { var u = on(a, s0 + (s1 - s0) * k / 20); g.lineTo(u[0], u[1]); } g.stroke(); g.setLineDash([]);
         var e = on(a, s1), b = on(a, s1 - 0.03), an = Math.atan2(e[1] - b[1], e[0] - b[0]); g.beginPath(); [0, 2.5, -2.5].forEach(function (o) { g.lineTo(e[0] + Math.cos(an + o) * 7, e[1] + Math.sin(an + o) * 7); }); g.fill();
@@ -278,6 +279,7 @@
       var z = zones[bus[b].zone], p = pt(XY[b]), zh = isZh(), who = z.list.filter(function (k) { return k > 1 && cfg.der[k]; });
       var s = [(z.main ? (zh ? '主网' : 'Main grid') : !z.live ? (zh ? '停电' : 'No supply') : zh ? '微电网' : 'Microgrid') + (zh ? '：节点 ' : ': buses ') + ranges(z.list)];
       if (st.pick && st.pick.indexOf(b) >= 0) s.push(st.forced.indexOf(b) >= 0 ? (zh ? '孤岛中唯一的根，必须自立' : 'Has to lead: the island has no other root') : st.roots.indexOf(b) >= 0 ? (zh ? '点击：并入相邻分区' : 'Click: join a neighbour') : zh ? '点击：自立一区' : 'Click: lead a zone of its own');
+      else if (st.info && !z.main && z.live) { var q = st.info(b); s.push(zh ? '供电 ' + Math.round(q.got) + ' / ' + q.load + ' kW' : 'Supplies ' + Math.round(q.got) + ' of ' + q.load + ' kW'); }
       else if (who.length && !z.main) s.push((zh ? '电源位于节点 ' : 'Sources at ') + who.join(', '));
       g.font = '500 12.5px ' + SANS; var w = Math.max.apply(null, s.map(function (k) { return g.measureText(k).width; })) + 22, h = 9 + 18 * s.length, x = clamp(p[0] - w / 2, 4, Math.max(4, W - w - 4)), y = p[1] - r0 - h - 10 > 2 ? p[1] - r0 - h - 10 : p[1] + r0 + 20;
       g.fillStyle = 'rgba(8,20,26,.96)'; g.strokeStyle = rgba(z.col, 0.9); g.lineWidth = 1; g.beginPath(); g.rect(x, y, w, h); g.fill(); g.stroke();
@@ -291,10 +293,16 @@
       row: function (y, v, name) {
         var h = pen.rh - 5; icon(c, v.kind === 'crew' ? 'crew' : v.kind === 'gen' ? 'truckgen' : 'truckbat', 13, y + h / 2, v.kind === 'crew' ? 16 : 26, rgba(v.col, 1)); if (!pen.small) pen.text(name, 34, y + h / 2 + 4.5);
         c.fillStyle = 'rgba(236,230,216,.07)'; c.fillRect(L, y, TW - L - R, h);
+        var t0 = 0, zh = isZh();
         v.stops.forEach(function (s) {
-          if (!s.line && !s.bus) return; var a = pen.x(s.a), w = pen.x(s.b) - a; c.fillStyle = rgba(v.col, tau >= s.a ? 1 : 0.45); c.fillRect(a, y, w - 1.5, h);
-          var zh = isZh(), n = s.line ? [(zh ? '线路 ' : 'line ') + s.line.replace('-', '–'), s.line.replace('-', '–')] : [(zh ? '节点 ' : 'bus ') + s.bus + (zh ? '，' : ', ') + s.kw + ' kW', (zh ? '节点 ' : 'bus ') + s.bus, String(s.bus)];
-          c.font = '600 ' + (pen.small ? 10 : 11.5) + 'px ' + SANS; for (var k = 0; k < n.length; k++) if (c.measureText(n[k]).width < w - 5) { c.textAlign = 'center'; c.fillStyle = INK; c.fillText(n[k], a + w / 2, y + h / 2 + 4); break; }
+          var from = s.d === undefined ? t0 : s.d, on = function (t) { return rgba(v.col, tau >= t ? 1 : 0.45); }; t0 = s.b;
+          c.fillStyle = on(s.a); c.fillRect(pen.x(from), y + h / 2 - 1, pen.x(s.a) - pen.x(from), 2); if (s.home) return;
+          var bars = [], t, k; if (s.line) bars.push([s.a, s.b]); else { c.globalAlpha = 0.3; c.fillRect(pen.x(s.a), y, pen.x(s.b) - pen.x(s.a), h); c.globalAlpha = 1; for (t = s.a; t < s.b - 1e-9; t += 0.25) if (s.kw(t + 0.1) > 0.5) { k = bars[bars.length - 1]; if (k && Math.abs(k[1] - t) < 1e-9) k[1] = t + 0.25; else bars.push([t, t + 0.25]); } }
+          var n = s.line ? [(zh ? '线路 ' : 'line ') + s.line.replace('-', '–'), s.line.replace('-', '–')] : [(zh ? '节点 ' : 'bus ') + s.bus, String(s.bus)];
+          bars.forEach(function (u) {
+            var a = pen.x(u[0]), w = pen.x(u[1]) - a; c.fillStyle = on(u[0]); c.fillRect(a, y, w - 1.5, h);
+            c.font = '600 ' + (pen.small ? 10 : 11.5) + 'px ' + SANS; for (var k = 0; k < n.length; k++) if (c.measureText(n[k]).width < w - 5) { c.textAlign = 'center'; c.fillStyle = INK; c.fillText(n[k], a + w / 2, y + h / 2 + 4); break; }
+          });
         });
       }
     };
@@ -397,30 +405,35 @@
       ['Tie lines close and all islands merge into one zone.', '联络线闭合，所有孤岛融合成一个区。'],
       ['Buses 10 to 14 split off and run on their own sources, backed by the generator truck.', '节点 10–14 主动分出，靠自身电源和发电车供电。'],
       ['A new split: 26–27 stand alone, 23–25 join up with 28–32.', '重新分区：26–27 独立运行，23–25 与 28–32 合为一个微电网。'],
-      ['26–27 merge back into the main grid. Line 9–10 is repaired.', '26–27 重新并入主网，线路 9–10 修复。'],
+      ['26–27 merge back into the main grid. Crew 1 finishes line 9–10.', '26–27 重新并入主网，抢修队 1 修完线路 9–10。'],
       ['The remaining microgrid grows and takes over 33, 18 and 17.', '余下的微电网向外扩展，接管节点 33、18、17。'],
       ['It hands those buses back to the main grid.', '它又把这些节点交还主网。'],
       ['And takes them over once more, as load and sources shift.', '随着负荷与电源变化，再次接管这些节点。'],
-      ['It splits in two: 23–25 stand alone, 28–33 merge with 10–18. The last two lines are repaired.', '它一分为二：23–25 独立，28–33 与 10–18 融合。最后两条线路修复。'],
-      ['One grid again, and all load is served.', '恢复为一张完整的网，全部负荷恢复供电。']
+      ['It splits in two: 23–25 stand alone, 28–33 merge with 10–18. The crews finish the last two lines.', '它一分为二：23–25 独立，28–33 与 10–18 融合。抢修队修完最后两条线路。'],
+      ['One grid again, and all load is served. Crews and trucks are back at their depots.', '恢复为一张完整的网，全部负荷恢复供电，车辆与人员回到基地。']
     ];
-    var G = function (b, a, kw) { return { bus: b, a: a, b: a + 1, kw: kw }; };
+    var P = function (b, a, z, kw, on) { return { bus: b, a: a, b: z, kw: function (t) { return on.indexOf(t | 0) >= 0 ? kw : 0; } }; }, H = function (d, a) { return { home: 1, d: d, a: a, b: 99 }; };
     var V = [
-      { kind: 'crew', tag: '1', col: CREAM, stops: [{ line: '9-10', a: 2.7, b: 4.7 }, { line: '27-28', a: 6.5, b: 8.5 }] },
-      { kind: 'crew', tag: '2', col: PINK, stops: [{ line: '2-19', a: 1.65, b: 2.7 }, { line: '3-23', a: 5.4, b: 8.4 }] },
-      { kind: 'gen', col: GOLD, stops: [G(14, 2, 500), G(14, 4, 500), G(14, 6, 500), G(14, 8, 500)] },
-      { kind: 'bat', col: BLUE, stops: [G(14, 3, 300), G(14, 5, 300), G(30, 8, 300)] }
+      { kind: 'crew', tag: '1', col: CREAM, stops: [{ line: '9-10', a: 2.7, b: 4.7 }, { line: '27-28', a: 6.5, b: 8.5 }, H(8.5, 9.8)] },
+      { kind: 'crew', tag: '2', col: PINK, stops: [{ line: '2-19', a: 1.65, b: 2.7 }, { line: '3-23', a: 5.4, b: 8.4 }, H(8.4, 9.6)] },
+      { kind: 'gen', col: GOLD, stops: [P(14, 2, 9, 500, [2, 4, 6, 8]), H(9, 9.9)] },
+      { kind: 'bat', col: BLUE, stops: [P(14, 3, 6, 300, [3, 5]), P(30, 8, 9, 300, [8]), H(9, 9.9)] }
     ];
     var step = function (t) { return Math.min(9, t | 0); };
 
     /* "Try it": every source that leads becomes the root of one radial zone. Zones grow bus by
-       bus from their roots over the healthy lines. An island without a root promotes a source. */
+       bus from their roots over the healthy lines. An island without a root promotes a source.
+       Shows the rule only: which buses are energised, not how much load is served. */
     var PICK = [10, 20, 24, 26, 29, 3], lead = [20, 29], broken = {}, free = null, mode = 'paper';
     function grow() {
       var own = {}, closed = LINES.map(function () { return false; }), roots = [1].concat(lead), adj = {}, dark = 0;
       LINES.forEach(function (l, k) { if (broken[l.name]) return; (adj[l.a] = adj[l.a] || []).push([l.b, k]); (adj[l.b] = adj[l.b] || []).push([l.a, k]); });
       function spread(qs) { while (qs.length) { var b = qs.shift(); (adj[b] || []).forEach(function (e) { if (own[e[0]]) return; own[e[0]] = own[b]; closed[e[1]] = true; qs.push(e[0]); }); } }
-      roots.forEach(function (r) { own[r] = r; }); spread(roots.slice());
+      roots.forEach(function (r) { own[r] = r; });
+      /* No zone of a single bus where it can be avoided: the most confined root picks a neighbour first. */
+      var open = function (r) { return (adj[r] || []).filter(function (e) { return !own[e[0]]; }); }, wait = roots.slice(), first = [];
+      while (wait.length) { wait.sort(function (a, b) { return open(a).length - open(b).length; }); var r0 = wait.shift(), e0 = open(r0).sort(function (a, b) { return open(a[0]).length - open(b[0]).length; })[0]; if (e0) { own[e0[0]] = r0; closed[e0[1]] = true; first.push(e0[0]); } }
+      spread(roots.concat(first));
       PICK.forEach(function (r) { if (!own[r]) { own[r] = r; roots.push(r); spread([r]); } });
       for (var b = 1; b <= 33; b++) if (!own[b]) { var was = Object.keys(own).length; own[b] = b; spread([b]); dark += Object.keys(own).length - was; }
       free = { closed: closed, cut: LINES.map(function (l) { return broken[l.name] ? 1 : 0; }), roots: roots, pick: PICK, n: 33 - dark, z: roots.length, forced: roots.slice(1).filter(function (r) { return lead.indexOf(r) < 0; }) };
@@ -434,8 +447,8 @@
       note: function (t) {
         if (mode === 'paper') return NOTE[step(t)];
         var z = free.z, n = free.n, f = free.forced, d = 33 - n;
-        return ['<b>' + z + (z === 1 ? ' zone' : ' zones') + '.</b> ' + (n - z) + ' closed lines = ' + n + ' supplied buses − ' + z + ', so every zone is a tree without loops.' + (f.length ? ' Bus ' + f.join(' and ') + ' has to lead: its island has no other root.' : '') + (d ? ' ' + d + (d === 1 ? ' bus has' : ' buses have') + ' no source left.' : ''),
-          '<b>' + z + ' 个分区。</b>闭合线路 ' + (n - z) + ' 条 = 有电节点 ' + n + ' − ' + z + '，因此每个分区都是无环的树。' + (f.length ? '节点 ' + f.join('、') + ' 必须自立：所在孤岛没有其他根节点。' : '') + (d ? '另有 ' + d + ' 个节点已无电源可用。' : ''), 1];
+        return ['<b>' + z + (z === 1 ? ' zone' : ' zones') + '.</b> ' + (n - z) + ' closed lines = ' + n + ' energised buses − ' + z + ', so every zone is a tree without loops.' + (f.length ? ' Bus ' + f.join(' and ') + ' has to lead: its island has no other root.' : '') + (d ? ' ' + d + (d === 1 ? ' bus has' : ' buses have') + ' no source left.' : ''),
+          '<b>' + z + ' 个分区。</b>闭合线路 ' + (n - z) + ' 条 = 带电节点 ' + n + ' − ' + z + '，因此每个分区都是无环的树。' + (f.length ? '节点 ' + f.join('、') + ' 必须自立：所在孤岛没有其他根节点。' : '') + (d ? '另有 ' + d + ' 个节点已无电源可用。' : ''), 1];
       },
       tap: function (b, ask) {
         if (mode === 'paper' || PICK.indexOf(b) < 0) return false; if (ask) return true;
@@ -473,153 +486,227 @@
     });
   })();
 
-  /* ---------- Paper 2: rolling recovery, solved live ---------- */
-  var F2 = document.getElementById('viz-roll');
-  if (F2) (function () {
+  /* ---------- Paper 2: rolling recovery, computed live ----------
+     Unit of time: 15 min, from 14:00. Every time is a multiple of a quarter unit (one slot), so
+     nothing changes within a slot and the sums are exact. Active power only: an island serves as
+     much load as its sources can carry. No voltage limits, no reactive power. */
+  function recovery() {
+    var DT = 0.25, H = 1 / 16, INF = 1e9;
     var KW = [0, 0, 100, 90, 120, 60, 60, 200, 200, 60, 60, 45, 60, 60, 120, 60, 60, 60, 90, 90, 90, 90, 90, 90, 420, 420, 60, 60, 60, 120, 200, 150, 210, 60];
-    /* Bus, kW, and what drives it: 0 steady, 1 sun, 2 wind */
-    var CAP = [[10, 300, 0], [14, 300, 0], [24, 200, 0], [29, 400, 0], [20, 300, 1], [26, 200, 1], [23, 200, 2], [20, 300, 0], [23, 200, 0], [26, 100, 0]];
-    var DER = { 10: ['gen'], 14: ['gen'], 24: ['gen'], 29: ['gen'], 20: ['sun', 'bat'], 26: ['sun', 'bat'], 23: ['wind', 'bat'] };
-    var sun = function (t) { return Math.max(0, Math.cos((t + 4) / 20 * 1.35)); }, wind = function (t) { return 0.6 + 0.3 * Math.sin(t * 0.5 + 1); }, want = function (t) { return 0.86 + 0.24 * Math.sin(Math.min(1.57, t * 0.09)); };
-    var REAL = LINES.filter(function (l) { return !l.tie; }), TOTAL = KW.reduce(function (a, b) { return a + b; }), MID = {}, DUR = {};
-    REAL.forEach(function (l, k) { MID[l.name] = [(XY[l.a][0] + XY[l.b][0]) / 2, (XY[l.a][1] + XY[l.b][1]) / 2]; DUR[l.name] = 1 + (k * 7 % 5) * 0.5; });
-    var trip = function (a, b) { return 0.7 + Math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.4) / 7; }, HOME = DEPOT.crew, COL = [PINK, GREEN, LILAC, CREAM], STOPS = [14, 19, 30, 25], NS = STOPS.length;
+    /* Table II of the paper. Storage: kW, and the kWh it can deliver from 50 % down to 10 % charge at 90 % efficiency. */
+    var DDG = { 10: 300, 14: 300, 24: 200, 29: 400 }, PV = { 20: 300, 26: 200 }, WT = { 23: 200 };
+    var ESS = [[20, 300, 540], [23, 200, 432], [26, 100, 216]], TRUCK = [[500, INF], [400, 360]], ROOM = { 14: 2, 19: 1, 30: 1 }, STOPS = [14, 19, 30];
+    /* Sun: clear-day half sine from 6:00 to 20:00, by slot. Wind: steady at half power. */
+    var SUN = [], WIND = 0.5; for (var n = 0; n < 400; n++) SUN.push(Math.max(0, n < 96 ? Math.sin(Math.PI * (8 + (n + 0.5) / 16) / 14) : 0));
+    var REAL = LINES.filter(function (l) { return !l.tie; }), IDX = {}, TOTAL = KW.reduce(function (a, b) { return a + b; });
+    var KNOWN = { '9-10': 2, '2-19': 1, '3-23': 3, '27-28': 2, '7-8': 1, '14-15': 2, '31-32': 2 };
+    var MID = REAL.map(function (l, k) { IDX[l.name] = k; return [(XY[l.a][0] + XY[l.b][0]) / 2, (XY[l.a][1] + XY[l.b][1]) / 2]; });
+    var DUR = REAL.map(function (l, k) { return KNOWN[l.name] || 1 + k * 7 % 3; });
+    function trip(p, q) { return Math.ceil((0.7 + Math.hypot(p[0] - q[0], (p[1] - q[1]) * 1.4) / 7) * 4 - 1e-9) / 4; }
+    var copy = function (o) { return o.map(function (s) { return s.map(function (x) { return Object.assign({}, x); }); }); };
 
-    /* Islands for a set of broken lines (cached), then the load they cannot serve at time t. */
+    /* Islands without the substation, for a set of broken lines (bit mask). */
     var cache = {};
-    function islands(names) {
-      var key = names.slice().sort().join(); if (cache[key]) return cache[key];
+    function islands(mask) {
+      if (cache[mask]) return cache[mask];
       var p = KW.map(function (_, k) { return k; }), f = function (k) { while (p[k] !== k) k = p[k] = p[p[k]]; return k; };
-      REAL.forEach(function (l) { if (names.indexOf(l.name) < 0) p[f(l.a)] = f(l.b); });
-      var m = {}, list = [], find = {}; for (var b = 1; b <= 33; b++) { var r = f(b); (m[r] = m[r] || { load: 0, src: [0, 0, 0], id: r }).load += KW[b]; }
-      CAP.forEach(function (c) { m[f(c[0])].src[c[2]] += c[1]; }); Object.keys(m).forEach(function (k) { if (+k !== f(1)) list.push(m[k]); });
-      STOPS.forEach(function (s) { find[s] = f(s); }); return cache[key] = { list: list, find: find };
+      REAL.forEach(function (l, k) { if (!(mask >>> k & 1)) p[f(l.a)] = f(l.b); });
+      var of = [], list = [], m = {}, main = f(1);
+      for (var b = 1; b <= 33; b++) { var r = f(b); if (r === main) continue; if (!m[r]) list.push(m[r] = { load: 0, ddg: 0, pv: 0, wt: 0, ess: [] }); of[b] = m[r]; m[r].load += KW[b]; m[r].ddg += DDG[b] || 0; m[r].pv += PV[b] || 0; m[r].wt += WT[b] || 0; }
+      ESS.forEach(function (s, k) { if (of[s[0]]) of[s[0]].ess.push(k); });
+      return cache[mask] = { list: list, of: of };
     }
-    function unserved(names, t, extra) {
-      var is = islands(names), s = 0, w = want(t);
-      is.list.forEach(function (z) { var c = z.src[0] + z.src[1] * sun(t) + z.src[2] * wind(t); if (extra) extra.forEach(function (e) { if (is.find[e[0]] === z.id) c += e[1]; }); s += Math.max(0, z.load * w - c); });
-      return s;
+    /* Load that stays unserved (kWh) from slot t0 to t1, and the energy left in each storage. */
+    function sim(faults, trucks, from, t1, rec, cap) {
+      var e = from.e.slice(), lost = 0;
+      for (var t = from.t; t < t1 - 1e-9; t += DT) {
+        var mask = 0, i, j, z, out = 0, sky = SUN[Math.round(t * 4)], slot = rec && { z: [], pw: [0, 0], of: null };
+        for (i = 0; i < faults.length; i++) if (faults[i].hit <= t && t < faults[i].fix) mask |= 1 << faults[i].i;
+        if (mask) {
+          var is = islands(mask), at = [null, null]; if (slot) slot.of = is.of;
+          for (j = 0; j < 2; j++) for (i = 0; i < trucks[j].length; i++) { var x = trucks[j][i]; if (x.bus && x.a <= t && t < x.b) at[j] = is.of[x.bus]; }
+          for (i = 0; i < is.list.length; i++) {
+            z = is.list[i]; var gen = at[0] === z ? TRUCK[0][0] : 0, own = z.ddg + z.pv * sky + z.wt * WIND, tot = 0, av = [], k;
+            for (k = 0; k < z.ess.length; k++) { var s = z.ess[k], a = Math.min(ESS[s][1], e[s] / H); if (a > 1e-6) { av.push([s, a]); tot += a; } }
+            if (at[1] === z) { a = Math.min(TRUCK[1][0], e[3] / H); if (a > 1e-6) { av.push([3, a]); tot += a; } }
+            /* Sun and wind alone cannot hold an island: it needs a generator or storage. */
+            var got = z.ddg || gen || tot ? Math.min(z.load, own + gen + tot) : 0, use = Math.max(0, got - own - gen);
+            for (k = 0; k < av.length; k++) { var w = av[k][1] * use / tot; e[av[k][0]] -= w * H; if (slot && av[k][0] === 3) slot.pw[1] = w; }
+            if (slot && gen) slot.pw[0] = Math.max(0, Math.min(gen, got - own));
+            if (slot) slot.z.push([z, got]); out += z.load - got;
+          }
+        }
+        lost += out * H; if (lost > cap) break; if (slot) { slot.out = out; rec.push(slot); }
+      }
+      return { lost: lost, e: e };
     }
 
-    /* Assign and order repairs so that as little load as possible goes unserved. Local search:
-       move one repair to another place in any crew's list as long as that helps. */
-    function plan(starts, jobs) {
-      function times(seq) { return seq.map(function (s, k) { var p = starts[k].p, t = starts[k].t; return s.map(function (n) { var a = t + trip(p, MID[n]), x = { line: n, d: t, h: p === HOME, a: a, b: a + DUR[n] }; p = MID[n]; t = x.b; return x; }); }); }
-      function cost(seq) {
-        var all = [].concat.apply([], times(seq)), t0 = 1e9, end = 0; starts.forEach(function (s) { t0 = Math.min(t0, s.t); }); all.forEach(function (s) { end = Math.max(end, s.b); });
-        var c = end * 40; for (var t = t0; t < end; t += 0.5) c += unserved(all.filter(function (s) { return s.b > t; }).map(function (s) { return s.line; }), t);
-        return c;
-      }
-      var seq = starts.map(function () { return []; }), best = 1e18;
-      function insert(n, limit) {
-        var hit = null; seq.forEach(function (s, k) { for (var i = 0; i <= s.length; i++) { s.splice(i, 0, n); var c = cost(seq); s.splice(i, 1); if (c < limit - 1) { limit = c; hit = [k, i]; } } });
-        if (hit) { best = limit; seq[hit[0]].splice(hit[1], 0, n); } return hit;
-      }
-      jobs.forEach(function (n) { insert(n, 1e18); });
-      for (var round = 0, better = jobs.length > 0; better && round < 12; round++) {
-        better = false;
-        jobs.forEach(function (n) { var k0 = 0, i0 = 0; seq.forEach(function (s, k) { var i = s.indexOf(n); if (i >= 0) { k0 = k; i0 = i; } }); seq[k0].splice(i0, 1); if (insert(n, best)) better = true; else seq[k0].splice(i0, 0, n); });
-      }
-      return times(seq);
-    }
-    /* Truck: best sequence of stations by dynamic programming. A move takes two steps. */
-    function drive(gain, from, loc, T) {
-      var F = [], go = [], k, s, n; F[T] = STOPS.map(function () { return 0; }).concat(0);
-      for (k = T - 1; k >= from; k--) {
-        F[k] = []; go[k] = []; var here = STOPS.map(function (b) { return gain(k, b); }).concat(0);
-        for (s = 0; s <= NS; s++) { var v = here[s] + F[k + 1][s], to = s; for (n = 0; n < NS; n++) if (n !== s && k + 2 <= T && F[k + 2][n] - 60 > v + 1) { v = F[k + 2][n] - 60; to = n; } F[k][s] = v; go[k][s] = to; }
-      }
-      var out = [], cur = loc; k = from; while (k < T) { var d = go[k][cur]; if (d === cur) out[k++] = cur; else { out[k] = out[k + 1] = -1; cur = d; k += 2; } }
+    /* What is already under way at time T stays: a crew or truck completes the trip it is on. */
+    function commit(legs, T) { return legs.filter(function (x) { return x.d <= T; }); }
+    function crewStart(legs, T, base) { var l = legs[legs.length - 1]; return !l ? { p: base, t: T } : l.home ? { p: base, t: Math.max(T, l.a) } : { p: MID[l.i], t: Math.max(T, l.b), out: 1 }; }
+    function run(seq, start) {
+      var p = start.p, t = start.t, out = [];
+      seq.forEach(function (n) { var a = t + trip(p, MID[n]), b = a + DUR[n]; out.push({ i: n, line: REAL[n].name, d: t, a: a, b: b }); p = MID[n]; t = b; });
+      if (out.length || start.out) out.push({ home: 1, d: t, a: t + trip(p, DEPOT.crew), b: INF });
       return out;
     }
+    /* Search over who repairs what in which order: move or swap repairs as long as that helps. */
+    function search(seq, cost) {
+      var best = cost(seq), again = true;
+      while (again) {
+        again = false;
+        for (var k = 0; k < seq.length; k++) for (var i = 0; i < seq[k].length; i++) {
+          var n = seq[k][i], hit = null; seq[k].splice(i, 1);
+          seq.forEach(function (s, q) { for (var r = 0; r <= s.length; r++) { s.splice(r, 0, n); var c = cost(seq, best); s.splice(r, 1); if (c < best - 1e-6) { best = c; hit = [q, r]; } } });
+          if (hit) { seq[hit[0]].splice(hit[1], 0, n); again = true; } else seq[k].splice(i, 0, n);
+        }
+        for (k = 0; k < seq.length; k++) for (i = 0; i < seq[k].length; i++) for (var q = k; q < seq.length; q++) for (var r = q === k ? i + 1 : 0; r < seq[q].length; r++) {
+          var u = seq[k][i]; seq[k][i] = seq[q][r]; seq[q][r] = u; var c = cost(seq, best); if (c < best - 1e-6) { best = c; again = true; } else { seq[q][r] = seq[k][i]; seq[k][i] = u; }
+        }
+      }
+      return best;
+    }
+    function build(jobs, n, cost) {
+      var seq = []; while (seq.length < n) seq.push([]);
+      jobs.forEach(function (j) { var lim = Infinity, hit; seq.forEach(function (s, q) { for (var r = 0; r <= s.length; r++) { s.splice(r, 0, j); var c = cost(seq, lim); s.splice(r, 1); if (!hit || c < lim) { lim = c; hit = [q, r]; } } }); seq[hit[0]].splice(hit[1], 0, j); });
+      return seq;
+    }
+    /* Trucks, one after the other: try every pair of stations and every time of changing over. */
+    function drive(trucks, held, T, faults, from, end) {
+      var total = function (tr, cap) { var m = 5 * (tr[0].length + tr[1].length); return sim(faults, tr, from, end, null, cap - m).lost + m; }, best = total(trucks, Infinity);
+      for (var round = 0, again = true; again && round < 3; round++) {
+        again = false;
+        [0, 1].forEach(function (j) {
+          var other = trucks[1 - j], keep = held[j], l = keep[keep.length - 1], s0 = !l || l.home ? { p: DEPOT.gen, t: l ? Math.max(T, l.a) : T } : { bus: l.bus, p: XY[l.bus], t: Math.max(T, l.a) }, top = [];
+          function clash(x) { return ROOM[x.bus] === 1 && other.some(function (o) { return o.bus === x.bus && o.a < x.b && x.a < o.b; }); }
+          function test(add) {
+            var legs = keep.map(function (x) { return Object.assign({}, x); }), m = legs[legs.length - 1]; if (m && m.bus) m.b = add.length ? add[0].d : INF;
+            add.forEach(function (x, k) { legs.push({ bus: x.bus, d: x.d, a: x.a, b: add[k + 1] ? add[k + 1].d : INF }); });
+            if (legs.some(function (x) { return x.bus && x.b > T && clash(x); })) return;
+            var tr = []; tr[j] = legs; tr[1 - j] = other; var c = total(tr, best * 1.1 + 30); top.push([c, add]); if (c < best - 1e-6) { best = c; trucks[j] = legs; again = true; }
+          }
+          function next(add) { var u = add.length ? add[add.length - 1] : s0, t = add.length ? u.a + 1 : s0.t, res = []; STOPS.forEach(function (b) { if (b === u.bus) return; for (var d = t; d < end; d += 1) { res.push(add.concat({ bus: b, d: d, a: d + trip(u.bus ? XY[u.bus] : u.p, XY[b]) })); if (!u.bus) break; } }); return res; }
+          test([]); next([]).forEach(function (a) { test(a); next(a).forEach(test); });
+          top.sort(function (a, b) { return a[0] - b[0]; }).slice(0, 2).forEach(function (x) { next(x[1]).forEach(test); });
+        });
+      }
+    }
+    /* A truck goes home once it is no longer needed. */
+    function retire(trucks, T, faults, end) {
+      var rec = []; sim(faults, trucks, { t: 0, e: FULL }, end, rec);
+      trucks.forEach(function (legs, j) {
+        for (var k = legs.length - 1; k >= 0; k--) {
+          var x = legs[k]; if (x.home) return; var b = 0; for (var s = Math.round(x.a / DT); s < rec.length && s * DT < x.b - 1e-9; s++) if (rec[s].pw[j] > 0.5) b = (s + 1) * DT;
+          if (b || x.d <= T) { x.b = Math.max(b, x.a, x.a <= T ? T : 0); legs.push({ home: 1, d: x.b, a: x.b + trip(XY[x.bus], DEPOT.gen), b: INF }); return; }
+          legs.pop();
+        }
+      });
+    }
+    var FULL = ESS.map(function (s) { return s[2]; }).concat(TRUCK[1][1]);
+    var last = function (f) { return f.reduce(function (a, x) { return Math.max(a, x.fix); }, 0); };
 
+    /* Plan crews and trucks from time T on. seed: a plan that is already feasible, never made worse. */
+    function decide(st, T, jobs, base, seed) {
+      var keep = st.crews.map(function (c) { return commit(c, T); }), starts = keep.map(function (c) { return crewStart(c, T, DEPOT.crew); }), old = st.faults.filter(function (f) { return jobs.indexOf(f.i) < 0; });
+      var held = st.trucks.map(function (l) { return commit(l, T); }), from = { t: T, e: sim(st.faults.map(function (f) { return jobs.indexOf(f.i) < 0 ? f : { i: f.i, hit: f.hit, fix: INF }; }), st.trucks, { t: 0, e: FULL }, T).e }, trucks, limit = INF, weight = seed ? 1 : 40;
+      function faults(seq) { var f = old.slice(); seq.forEach(function (s, k) { run(s, starts[k]).forEach(function (x) { if (!x.home) f.push({ i: x.i, hit: 0, fix: x.b }); }); }); return f; }
+      function cost(seq, cap) { var f = faults(seq), end = last(f), m = weight * end + 5 * (trucks[0].length + trucks[1].length); return end > limit + 1e-9 || m > cap ? Infinity : sim(f, trucks, from, end, null, cap === undefined ? Infinity : cap - m).lost + m; }
+      /* Crews and trucks in turn until neither helps the other any more. Several starts, the best one wins. */
+      function settle(s, tr) {
+        trucks = copy(tr); var c = cost(s), first = 1, was; do { was = c; search(s, cost); if (first) { first = 0; var key = s.map(String).sort().join('|') + trucks.map(function (l) { return l.length ? l[l.length - 1].bus : 0; }); if (seen[key]) return; seen[key] = 1; } var end = last(faults(s)); drive(trucks, held, T, faults(s), from, end); c = cost(s); } while (c < was - 1e-6);
+        if (!win || c < win.c - 1e-6) win = { c: c, s: s.map(function (x) { return x.slice(); }), t: copy(trucks) };
+      }
+      var seen = {}, win = null, desc = jobs.slice().sort(function (a, b) { return DUR[b] - DUR[a]; }), starts0 = [held].concat(STOPS.map(function (b) { return park(b); }));
+      function park(b) { return held.map(function (l, j) { var m = l[l.length - 1]; if (m && m.bus) return l; var d = m ? Math.max(T, m.a) : T, o = j ? (b === 14 ? 30 : 14) : b, u = held[1 - j][held[1 - j].length - 1]; if (u && u.bus === o) o = 14; return l.concat({ bus: o, d: d, a: d + trip(DEPOT.gen, XY[o]), b: INF }); }); }
+      if (seed) { limit = last(faults(seed.seq)); settle(seed.seq.map(function (s) { return s.slice(); }), seed.trucks); }
+      starts0.forEach(function (tr) { [jobs, desc, jobs.slice().reverse()].forEach(function (o) { trucks = copy(tr); var s = build(o, starts.length, cost); if (cost(s) < Infinity) settle(s, tr); }); });
+      if (seed && win) settle(win.s, win.t);
+      var seq = win.s; trucks = win.t;
+      st.crews = keep.map(function (c, k) { return c.concat(run(seq[k], starts[k])); });
+      st.crews.forEach(function (c) { c.forEach(function (x) { if (!x.home) st.faults.forEach(function (f) { if (f.i === x.i) f.fix = x.b; }); }); });
+      st.trucks = trucks; retire(trucks, T, st.faults, last(st.faults)); return st;
+    }
+    /* Separate: the new job starts when the last repair of the one before is done. */
+    function separate(st, s, no) {
+      var S = Math.max(s.at, last(st.faults)), jobs = s.lines.map(function (n) { return IDX[n]; });
+      jobs.forEach(function (i) { st.faults.push({ i: i, hit: s.at, fix: INF, no: no, wait: S }); }); return decide(st, S, jobs);
+    }
+    /* Rolling: plan again at once, together with everything not yet begun. */
+    function rolling(st, s, no) {
+      var T = s.at, pre = separate({ crews: copy(st.crews), trucks: copy(st.trucks), faults: st.faults.map(function (f) { return Object.assign({}, f); }) }, s, no);
+      var owner = {}, seq = pre.crews.map(function (c, k) { return c.filter(function (x) { return !x.home && (x.d > T || s.lines.indexOf(x.line) >= 0); }).map(function (x) { return x.i; }); }), jobs = [].concat.apply([], seq);
+      st.crews.forEach(function (c, k) { c.forEach(function (x) { if (!x.home && x.d > T) owner[x.i] = k; }); });
+      s.lines.forEach(function (n) { st.faults.push({ i: IDX[n], hit: T, fix: INF, no: no, wait: T }); });
+      decide(st, T, jobs, null, { seq: seq, trucks: pre.trucks });
+      st.moved = 0; st.crews.forEach(function (c, k) { c.forEach(function (x) { if (!x.home && x.d >= T && owner[x.i] !== undefined && owner[x.i] !== k) st.moved++; }); }); return st;
+    }
+    var first = {};
+    function solve(kind, strikes, n) {
+      var st = { crews: [], trucks: [[], []], faults: [] }, log = [], moved = []; while (st.crews.length < n) st.crews.push([]);
+      strikes.forEach(function (s, no) {
+        var key = no ? '' : n + JSON.stringify(s); if (key && first.key === key) st = { crews: copy(first.st.crews), trucks: copy(first.st.trucks), faults: first.st.faults.map(function (f) { return Object.assign({}, f); }) };
+        else (kind === 'roll' && no ? rolling : separate)(st, s, no);
+        if (key && first.key !== key) first = { key: key, st: { crews: copy(st.crews), trucks: copy(st.trucks), faults: st.faults.map(function (f) { return Object.assign({}, f); }) } };
+        log.push({ crews: copy(st.crews), trucks: copy(st.trucks) }); moved.push(st.moved || 0); });
+      var rec = [], end = last(st.faults), r = sim(st.faults, st.trucks, { t: 0, e: FULL }, end, rec), fault = {}, back = end;
+      st.faults.forEach(function (f) { fault[REAL[f.i].name] = f; }); st.crews.concat(st.trucks).forEach(function (c) { c.forEach(function (x) { back = Math.max(back, x.home ? x.a : x.b); }); });
+      return { log: log, fault: fault, end: end, back: back, lost: r.lost / 1000, rec: rec, moved: moved };
+    }
+    return { solve: solve, REAL: REAL, TOTAL: TOTAL, DT: DT, DUR: DUR, trip: trip, MID: MID, sim: sim, run: run, last: last, FULL: FULL, IDX: IDX };
+  }
+  var F2 = document.getElementById('viz-roll');
+  if (F2) (function () {
+    var M = recovery(), DER = { 10: ['gen'], 14: ['gen'], 24: ['gen'], 29: ['gen'], 20: ['sun', 'bat'], 26: ['sun', 'bat'], 23: ['wind', 'bat'] }, COL = [PINK, GREEN, LILAC, CREAM];
     var strikes, crews = 3, method = 'roll', RUN = {}, cfg;
     function start() { strikes = [{ at: 0, lines: ['30-31', '19-20', '14-15', '31-32', '6-26', '15-16'] }, { at: 4, lines: ['11-12', '24-25', '9-10', '3-23'] }]; }
-    function solve(kind) {
-      var fault = {}, F = [], moved = [], log = [], done = [], end = 0;
-      for (var k = 0; k < crews; k++) F.push([]);
-      strikes.forEach(function (st, no) {
-        var T0 = st.at, jobs = st.lines.slice(), before = {}, starts; st.lines.forEach(function (n) { fault[n] = { hit: T0, no: no }; });
-        if (kind === 'roll') {
-          /* Each crew finishes the fault it is at or heading for. Everything after that is open again. */
-          starts = F.map(function (s, k) {
-            var keep = s.filter(function (x) { return x.b <= T0 || x.d <= T0; }); s.slice(keep.length).forEach(function (x) { before[x.line] = k; jobs.push(x.line); }); F[k] = keep;
-            var l = keep[keep.length - 1]; return !l || T0 - l.b > 1.6 ? { p: HOME, t: T0 } : { p: MID[l.line], t: Math.max(T0, l.b) };
-          });
-        } else {
-          var S = Math.max(T0, end); starts = F.map(function (s) { var l = s[s.length - 1]; if (l && l.line) s.push({ d: l.b, a: Math.min(S, l.b + trip(MID[l.line], HOME)), b: S }); else if (l) l.b = S; return { p: HOME, t: S }; });
-          st.lines.forEach(function (n) { fault[n].wait = S; });
-        }
-        plan(starts, jobs).forEach(function (s, k) { s.forEach(function (x) { F[k].push(x); fault[x.line].fix = x.b; if (before[x.line] !== undefined && before[x.line] !== k) moved[no] = (moved[no] || 0) + 1; }); });
-        end = 0; Object.keys(fault).forEach(function (n) { end = Math.max(end, fault[n].fix); }); done.push(end); log.push(JSON.parse(JSON.stringify(F)));
-      });
-      return { log: log, fault: fault, end: end, moved: moved, done: done };
-    }
-    function down(run, t, known) { return Object.keys(run.fault).filter(function (n) { var f = run.fault[n]; return f.hit <= t && t < f.fix && (known === undefined || f.no <= known); }); }
-    function trucks(run, kind, T) {
-      var plan = [[], []], KWS = [500, 300];
-      strikes.forEach(function (st, no) {
-        var from = Math.ceil(kind === 'roll' || !no ? st.at : Math.max(st.at, run.done[no - 1])); if (from >= T) return;
-        KWS.forEach(function (kw, j) {
-          var s = plan[j], k = from, o = plan[1 - j]; while (k < T && s[k] === -1) k++;
-          var loc = s[k] >= 0 ? s[k] : NS, next = drive(function (k, b) { var d = down(run, k + 0.5, no), e = j && o[k] >= 0 && o[k] < NS ? [[STOPS[o[k]], KWS[0]]] : []; return unserved(d, k + 0.5, e) - unserved(d, k + 0.5, e.concat([[b, kw]])); }, k, loc, T);
-          plan[j] = s.slice(0, k); for (var m = k; m < T; m++) plan[j][m] = next[m];
-        });
-      });
-      run.trucks = plan.map(function (s, j) {
-        var out = [], cur = null; s.forEach(function (v, k) { if (!(v >= 0 && v < NS)) { cur = null; return; } if (cur) cur.b = k + 1; else out.push(cur = { bus: STOPS[v], d: Math.max(0, k - 2), a: k, b: k + 1, kw: KWS[j] }); if (unserved(down(run, k + 0.02), k) > 1 || unserved(down(run, k + 0.5), k + 0.5) > 1) cur.used = k + 1; });
-        return out.filter(function (x) { return x.used; }).map(function (x) { x.b = x.used; return x; });
-      });
-      run.curve = []; run.lost = 0;
-      for (var t = 0; t < T; t += 0.25) { var ex = []; run.trucks.forEach(function (s) { s.forEach(function (x) { if (x.a <= t && t < x.b) ex.push([x.bus, x.kw]); }); }); var u = unserved(down(run, t), t, ex); run.curve.push(u / (TOTAL * want(t)) * 100); run.lost += u * 0.0625 / 1000; }
-    }
     function compute() {
-      cache = {}; RUN = { roll: solve('roll'), sep: solve('sep') }; var T = Math.max(16, Math.ceil(Math.max(RUN.roll.end, RUN.sep.end)) + 1);
-      trucks(RUN.roll, 'roll', T); trucks(RUN.sep, 'sep', T); if (cfg) cfg.T = T; return T;
+      RUN = { roll: M.solve('roll', strikes, crews), sep: M.solve('sep', strikes, crews) };
+      ['roll', 'sep'].forEach(function (k) { var r = RUN[k]; r.log.forEach(function (l) { l.trucks.forEach(function (c, j) { c.forEach(function (x) { if (x.bus) x.kw = function (t) { var s = RUN[k].rec[Math.floor(t / M.DT + 1e-6)]; return s ? s.pw[j] : 0; }; }); }); }); });
+      var T = Math.ceil(Math.max(RUN.roll.back, RUN.sep.back) + 0.25); if (cfg) cfg.T = T; return T;
     }
     start();
     function phase(t) { var n = 0; strikes.forEach(function (s, k) { if (s.at <= t) n = k; }); return n; }
+    function down(run, t) { return Object.keys(run.fault).filter(function (n) { var f = run.fault[n]; return f.hit <= t && t < f.fix; }); }
     function fleet(t) {
-      var r = RUN[method];
-      return r.log[phase(t)].map(function (s, k) { return { kind: 'crew', tag: String(k + 1), col: COL[k], stops: s }; }).concat([{ kind: 'gen', col: GOLD, stops: r.trucks[0] }, { kind: 'bat', col: BLUE, stops: r.trucks[1] }]);
+      var l = RUN[method].log[phase(t)];
+      return l.crews.map(function (s, k) { return { kind: 'crew', tag: String(k + 1), col: COL[k], stops: s }; }).concat([{ kind: 'gen', col: GOLD, stops: l.trucks[0] }, { kind: 'bat', col: BLUE, stops: l.trucks[1] }]);
     }
     cfg = {
-      T: compute(), tick: 4, pace: 1150, head: 38, noTies: true, plain: true, routes: true, sources: [10, 14, 20, 23, 24, 26, 29], der: DER,
+      T: compute(), tick: 4, pace: 1150, head: 38, noTies: true, plain: true, routes: true, sources: [], der: DER,
       height: function (p) { return 156 + (crews + 2) * p.rh + 30; }, strikes: function () { return strikes; },
       state: function (t) {
-        var r = RUN[method], fix = {}, fed = [], cut = LINES.map(function (l, k) { var f = r.fault[l.name]; if (!f) return 0; fix[k] = f.fix; return f.hit <= t && t < f.fix ? (f.wait > t ? 2 : 1) : 0; });
-        r.trucks.forEach(function (s) { s.forEach(function (x) { if (x.a <= t && t < x.b) fed.push(x.bus); }); });
-        return { cut: cut, fix: fix, fed: fed, closed: LINES.map(function (l, k) { return !l.tie && !cut[k]; }) };
+        var r = RUN[method], fix = {}, slot = r.rec[Math.floor(t / M.DT + 1e-6)], cut = LINES.map(function (l, k) { var f = r.fault[l.name]; if (!f) return 0; fix[k] = f.fix; return f.hit <= t && t < f.fix ? (f.wait > t ? 2 : 1) : 0; });
+        return {
+          cut: cut, fix: fix, crews: crews, closed: LINES.map(function (l, k) { return !l.tie && !cut[k]; }),
+          info: function (b) { var z = slot && slot.of && slot.of[b], e = z && slot.z.filter(function (x) { return x[0] === z; })[0]; return e ? { on: e[1] > 0, got: e[1], load: z.load } : { on: true, got: 0, load: 0 }; }
+        };
       },
       vehicles: fleet,
       click: function (l, ask) {
-        if (l.tie) return false; if (ask) return !strikes.some(function (s) { return s.at <= api.tau && s.lines.indexOf(l.name) >= 0; });
+        if (l.tie) return false; if (ask) return api.tau <= 24 && !strikes.some(function (s) { return s.at <= api.tau && s.lines.indexOf(l.name) >= 0; });
         hitNow([l.name]); return true;
       },
       note: function (t) {
-        var n = phase(t), r = RUN[method], s = strikes[n], open = down(r, t).length, all = Object.keys(r.fault), done = all.filter(function (k) { return r.fault[k].fix <= t; }).length;
-        if (n && t - s.at < 2.4) {
-          var m = s.lines.length, mv = r.moved[n] || 0;
-          return method === 'roll' ? [m + (m === 1 ? ' new fault' : ' new faults') + '. Each crew finishes the fault it is on, and everything after that is planned again from there' + (mv ? ': ' + mv + (mv === 1 ? ' repair moves' : ' repairs move') + ' to another crew.' : '.'), '新增 ' + m + ' 处故障。每支队伍先完成手头的故障，之后的任务从当前位置重新规划' + (mv ? '，' + mv + ' 处改派给其他队伍。' : '。')]
-            : [m + (m === 1 ? ' new fault has' : ' new faults have') + ' to wait. The crews carry on with the old plan.', '新增 ' + m + ' 处故障只能等待，队伍继续执行旧方案。'];
-        }
-        if (!open) return ['All lines are up and all load is served.', '全部线路完好，负荷全部供电。'];
+        var n = phase(t), r = RUN[method], s = strikes[n], open = down(r, t).length, all = Object.keys(r.fault), done = all.filter(function (k) { return r.fault[k].fix <= t; }).length, m = s.lines.length, mv = r.moved[n] || 0;
+        if (n && t - s.at < 2.4 && r.fault[s.lines[0]].wait <= s.at) return ['New damage on ' + m + (m === 1 ? ' line' : ' lines') + '. Whoever is on a trip or a repair completes it. Everything after that is planned again' + (mv ? ', and ' + mv + (mv === 1 ? ' repair moves' : ' repairs move') + ' to another crew.' : '.'), '新增 ' + m + ' 处故障。正在途中或抢修中的队伍先完成当前任务，之后的安排全部重新规划' + (mv ? '，' + mv + ' 处改派给其他队伍。' : '。')];
+        if (n && t - s.at < 2.4) return ['New damage on ' + m + (m === 1 ? ' line. It has' : ' lines. They have') + ' to wait until the job before is done.', '新增 ' + m + ' 处故障，要等上一次抢修结束才开始处理。'];
+        if (!open) return t >= r.back ? ['All lines are repaired, and every crew and truck is back at its depot.', '全部线路修复，抢修队和车辆都已回到基地。'] : ['All lines are repaired and all load is served. Crews and trucks drive home.', '全部线路修复，负荷全部供电，抢修队和车辆正在返回基地。'];
         var w = all.filter(function (k) { var f = r.fault[k]; return f.hit <= t && f.wait > t; }).length;
-        return [(n === 0 && t < 2 ? 'Crews and trucks leave their depots. ' : '') + done + ' repaired, ' + open + ' open' + (w ? ', ' + w + ' of them waiting for the first job to end.' : '.'), (n === 0 && t < 2 ? '抢修队和移动电源从基地出发。' : '') + '已修复 ' + done + ' 处，剩余 ' + open + ' 处' + (w ? '，其中 ' + w + ' 处在等上一次抢修结束。' : '。')];
+        return [(n === 0 && t < 2 ? 'Crews and trucks leave their depots. ' : '') + done + ' repaired, ' + open + ' open' + (w ? ', ' + w + ' of them waiting for the job before to end.' : '.'), (n === 0 && t < 2 ? '抢修队和移动电源从基地出发。' : '') + '已修复 ' + done + ' 处，剩余 ' + open + ' 处' + (w ? '，其中 ' + w + ' 处在等上一次抢修结束。' : '。')];
       },
       timeline: function (p, tau) {
-        var c = p.c, zh = isZh(), top = 44, bot = 134, mx = 10; ['roll', 'sep'].forEach(function (k) { mx = Math.max(mx, Math.max.apply(null, RUN[k].curve)); }); mx = Math.ceil(mx / 20) * 20;
+        var c = p.c, zh = isZh(), top = 44, bot = 134, mx = 10, pc = function (r, j) { return r.rec[j] ? r.rec[j].out / M.TOTAL * 100 : 0; }; ['roll', 'sep'].forEach(function (k) { RUN[k].rec.forEach(function (s, j) { mx = Math.max(mx, pc(RUN[k], j)); }); }); mx = Math.ceil(mx / 20) * 20;
         var y = function (v) { return bot - v / mx * (bot - top); };
         if (!p.small) p.text(zh ? '未供负荷占比' : 'Load not served', 0, top + 5);
         [0, mx / 2, mx].forEach(function (v) { c.strokeStyle = 'rgba(236,230,216,.14)'; c.lineWidth = 1; c.beginPath(); c.moveTo(p.l, y(v)); c.lineTo(p.w - p.r, y(v)); c.stroke(); p.text(v + (p.small ? '' : ' %'), p.l - 8, y(v) + 4, null, 'right', 11); });
         (method === 'roll' ? ['sep', 'roll'] : ['roll', 'sep']).forEach(function (k) {
-          var sel = k === method, col = k === 'roll' ? '240,205,134' : '176,190,214', r = RUN[k]; c.lineJoin = 'round'; c.beginPath(); r.curve.forEach(function (v, j) { c.lineTo(p.x(j / 4), y(v)); c.lineTo(p.x((j + 1) / 4), y(v)); });
+          var sel = k === method, col = k === 'roll' ? '240,205,134' : '176,190,214', r = RUN[k]; c.lineJoin = 'round'; c.beginPath(); for (var j = 0; j < cfg.T / M.DT; j++) { c.lineTo(p.x(j * M.DT), y(pc(r, j))); c.lineTo(p.x((j + 1) * M.DT), y(pc(r, j))); }
           c.strokeStyle = 'rgba(' + col + ',' + (sel ? 1 : 0.65) + ')'; c.lineWidth = sel ? 3 : 1.8; if (!sel) c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]);
           if (sel) { c.lineTo(p.x(cfg.T), y(0)); c.lineTo(p.x(0), y(0)); c.fillStyle = 'rgba(' + col + ',.13)'; c.fill(); }
           c.strokeStyle = 'rgba(' + col + ',1)'; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x(r.end), bot + 3); c.lineTo(p.x(r.end), bot + 15); c.stroke();
         });
         strikes.forEach(function (s) { var x = p.x(s.at), o = s.at ? 0 : 8; c.strokeStyle = rgba(RED, 0.8); c.lineWidth = 1.4; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(x, 40); c.lineTo(x, p.h - 26); c.stroke(); c.setLineDash([]); c.fillStyle = rgba(RED, 1); c.beginPath(); c.arc(x + o, 31, 8, 0, 7); c.fill(); icon(c, 'bolt', x + o, 31, 11, INK); });
-        var sum = function (k) { var r = RUN[k]; return (k === 'roll' ? (zh ? '滚动重规划：' : 'Rolling: ') : zh ? '分次处理：' : 'Separate: ') + clock(r.end) + (zh ? ' 修完，缺供 ' : p.small ? ', ' : ' last repair, ') + r.lost.toFixed(1) + ' MWh' + (zh || p.small ? '' : ' not served'); };
+        var sum = function (k) { var r = RUN[k]; return (k === 'roll' ? (zh ? '滚动重规划：' : 'Rolling: ') : zh ? '分次处理：' : 'Separate: ') + clock(r.end) + (zh ? ' 修完，缺供 ' : p.small ? ', ' : ' last repair, ') + r.lost.toFixed(2) + ' MWh' + (zh || p.small ? '' : ' not served'); };
         p.text(sum('roll'), p.w - p.r, 11, '#F0CD86', 'right'); p.text(sum('sep'), p.w - p.r, 27, 'rgba(186,200,222,1)', 'right');
         fleet(tau).forEach(function (v, k) { p.row(156 + k * p.rh, v, v.kind === 'crew' ? (zh ? '抢修队 ' : 'Repair crew ') + (k + 1) : v.kind === 'gen' ? (zh ? '移动发电车' : 'Mobile generator') : zh ? '移动储能车' : 'Mobile storage'); });
       }
@@ -631,12 +718,12 @@
       strikes = strikes.filter(function (s) { return s.at < t; }); strikes.push({ at: t, lines: names }); compute(); names.forEach(api.strike); api.note(); api.set(t); api.relayout(); api.play(true);
     }
     act(F2, 'hit', function () {
-      if (api.tau >= cfg.T) api.set(3); var used = past(api.tau), ok = REAL.map(function (l) { return l.name; }).filter(function (n) { return used.indexOf(n) < 0 && n !== '1-2'; }), pick = [];
+      if (api.tau >= cfg.T || api.tau > 24) api.set(3); var used = past(api.tau), ok = M.REAL.map(function (l) { return l.name; }).filter(function (n) { return used.indexOf(n) < 0 && n !== '1-2'; }), pick = [];
       while (pick.length < 3 && ok.length) pick.push(ok.splice(Math.random() * ok.length | 0, 1)[0]); hitNow(pick);
     });
     act(F2, 'reset', function () { start(); compute(); api.note(); api.set(0); api.relayout(); api.play(true); });
     group(F2, 'plan', function (m) { method = m; api.note(); if (api.tau >= cfg.T) api.set(Math.max(0, strikes[strikes.length - 1].at - 1)); api.play(true); });
     group(F2, 'crews', function (m) { crews = +m; compute(); api.note(); api.set(api.tau); api.relayout(); api.play(true); });
-    window.vizRun = function (n, st) { if (n) { crews = n; if (st) strikes = st; compute(); } return { run: RUN, T: cfg.T }; };
+    window.vizRun = function (n, st) { if (n) { crews = n; if (st) strikes = st; compute(); } return { run: RUN, T: cfg.T, strikes: strikes }; };
   })();
 })();
