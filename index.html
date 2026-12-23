@@ -303,15 +303,18 @@ button{font-family:inherit}
 .viz .say{color:var(--text);font-size:17px;min-height:2.6em;margin-top:8px}
 .viz .say b{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px}
 .viz-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0;color:var(--muted);font-size:14.5px}
-.viz-b .gap{margin-left:14px}
 .viz .key{list-style:none;display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0 0;padding:0;color:var(--muted);font-size:14px}
 .viz .key li{display:flex;align-items:center;gap:8px;padding:0;border:0}
 .key i{display:block;flex:none;height:20px;color:var(--c,var(--text))}
 .key i svg{display:block;height:100%}
 .key .d i{background:var(--c);color:var(--bg);border-radius:50%;padding:3px}
-.viz .src,.viz .src p{font-size:14px;margin-top:14px}
-.viz .src p{margin-top:8px}
-.viz summary{cursor:pointer;color:var(--muted);width:fit-content}
+.viz .src{font-size:14px;margin-top:14px}
+.viz[hidden]{display:none}
+.fig-b{display:inline-flex;align-items:center;gap:8px;margin:-6px 0;padding:6px 14px;border:1px solid var(--gold);border-radius:999px;background:transparent;color:var(--gold);font:inherit;line-height:1.3;cursor:pointer}
+.fig-b::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.fig-b[aria-expanded=true]::before{transform:translateY(2px) rotate(225deg)}
+.fig-b:hover{background:var(--gold);color:var(--bg)}
+.fig-b[aria-expanded=true] .off,.fig-b[aria-expanded=false] .on{display:none}
 .ico{display:block;height:34px;color:var(--gold);margin:0 0 10px}
 .ico svg{height:100%}
 </style>
@@ -334,15 +337,16 @@ button{font-family:inherit}
         <div class="pub-x">
           <a data-cv="url" href="https://doi.org/10.1109/TSG.2024.3435445"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
           <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c1">C. Yin, X. Wu, and X. Wang, "Two-stage resilient recovery of unbalanced distribution system considering intelligent zoning and merging of microgrids," IEEE Transactions on Smart Grid, vol. 15, no. 6, pp. 5555–5567, 2024, doi: 10.1109/TSG.2024.3435445.</p><button type="button" class="copy" id="copy-c1" data-copy="c1"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
+          <button type="button" class="fig-b" aria-expanded="false" aria-controls="viz-izmm"><span class="off"><span class="en">Interactive figure</span><span class="zh" lang="zh-CN">交互演示</span></span><span class="on"><span class="en">Hide figure</span><span class="zh" lang="zh-CN">收起演示</span></span></button>
         </div>
-        <div class="viz" id="viz-izmm">
+        <div class="viz" id="viz-izmm" hidden>
           <h3><span class="en">Microgrids that split and merge on their own</span><span class="zh" lang="zh-CN">会自主分裂与融合的微电网</span></h3>
-          <p><span class="en">Stage one finds the shortest possible repair time. Stage two restores as much load as it can within that window: at every step, each source with black-start capability decides whether to lead a zone of its own or to join another.</span><span class="zh" lang="zh-CN">第一阶段求出最短修复时间；第二阶段在这段时间内尽可能多地恢复负荷：每一个时间步，具备黑启动能力的电源都要决定，是自立一区，还是并入其他分区。</span></p>
+          <p><span class="en">While crews repair the lines, each microgrid decides at every step whether to stand alone or to merge with its neighbours.</span><span class="zh" lang="zh-CN">在抢修线路的同时，每个微电网在每一步自行决定：独立运行，还是与相邻分区合并。</span></p>
           <div class="viz-b" role="group" aria-label="View">
-            <button type="button" class="chip" data-mode="paper" aria-pressed="true"><span class="en">Case study from the paper</span><span class="zh" lang="zh-CN">论文案例</span></button>
+            <button type="button" class="chip" data-mode="paper" aria-pressed="true"><span class="en">Watch the recovery</span><span class="zh" lang="zh-CN">恢复过程</span></button>
             <button type="button" class="chip" data-mode="free" aria-pressed="false"><span class="en">Try it yourself</span><span class="zh" lang="zh-CN">自己动手</span></button>
           </div>
-          <p data-for="free" hidden style="margin-top:12px"><span class="en">A solid ring marks a source that leads its own zone, a dashed ring one that has joined another. Click a source to change its mind, or click a line to break or mend it.</span><span class="zh" lang="zh-CN">实线圈表示该电源自立一区，虚线圈表示它已并入别区。点击电源可以改变它的选择，点击线路可以切断或修复。</span></p>
+          <p data-for="free" hidden style="margin-top:12px"><span class="en">Click a ringed source to split off its zone or to merge it. Click a line to break or mend it.</span><span class="zh" lang="zh-CN">点击带圈的电源，让它自立一区或并入别区；点击线路，切断或修复它。</span></p>
           <canvas class="map" role="img" aria-label="Map of the 33-node network with its zones, repair crews and mobile power sources"></canvas>
           <p class="say"></p>
           <canvas class="tl" role="slider" tabindex="0" aria-label="Time during the recovery"></canvas>
@@ -364,7 +368,7 @@ button{font-family:inherit}
             <li style="--c:#74BBD2"><i data-ico="truckbat"></i><span class="en">Mobile storage</span><span class="zh" lang="zh-CN">移动储能车</span></li>
             <li class="d" style="--c:#F58058"><i data-ico="bolt"></i><span class="en">Damaged line</span><span class="zh" lang="zh-CN">受损线路</span></li>
           </ul>
-          <p class="src"><span class="en">The case study replays the published result for the IEEE 33-node system: over the whole recovery, 32 % less load is shed than with a fixed number of microgrids. Curves are measured on the figures of the paper. “Try it yourself” shows the zoning rule only: zones grow from their roots to the nearest buses, without power flow or optimization.</span><span class="zh" lang="zh-CN">论文案例回放 IEEE 33 节点系统的已发表结果：整个恢复过程的切负荷量比微电网数量固定时少 32 %，曲线由论文插图量取。“自己动手”只演示分区规则：各分区从根节点向最近的节点扩展，不含潮流与优化计算。</span></p>
+          <p class="src"><span class="en">Concept illustration, not exact results.</span><span class="zh" lang="zh-CN">概念示意图，不代表精确结果。</span></p>
         </div>
       </li>
       <li data-type="journal">
@@ -375,13 +379,13 @@ button{font-family:inherit}
         <div class="pub-x">
           <a data-cv="url" href="https://doi.org/10.1016/j.segan.2024.101508"><span class="en">Read the paper</span><span class="zh" lang="zh-CN">阅读论文</span></a>
           <details class="cite"><summary><span class="en">Cite</span><span class="zh" lang="zh-CN">引用</span></summary><div><p id="c2">C. Yin, X. Wu, Y. Fan, W. He, and X. Wang, "Multi-overlapping disaster rolling recovery of unbalanced distribution systems collaborated with repair crews and mobile power sources," Sustainable Energy, Grids and Networks, vol. 39, Art. no. 101508, 2024, doi: 10.1016/j.segan.2024.101508.</p><button type="button" class="copy" id="copy-c2" data-copy="c2"><span class="en">Copy citation</span><span class="zh" lang="zh-CN">复制引用</span></button></div></details>
+          <button type="button" class="fig-b" aria-expanded="false" aria-controls="viz-roll"><span class="off"><span class="en">Interactive figure</span><span class="zh" lang="zh-CN">交互演示</span></span><span class="on"><span class="en">Hide figure</span><span class="zh" lang="zh-CN">收起演示</span></span></button>
         </div>
-        <div class="viz" id="viz-roll">
+        <div class="viz" id="viz-roll" hidden>
           <h3><span class="en">When the next disaster hits before the last one is repaired</span><span class="zh" lang="zh-CN">上一场灾害还没修完，下一场又来了</span></h3>
-          <p><span class="en">Rolling recovery plans again at the moment of impact, starting from where every crew and truck is. The usual approach finishes the first job, then starts the next. Break any line at any time and see both.</span><span class="zh" lang="zh-CN">滚动恢复在灾害叠加的那一刻，从每支队伍和每辆车的当前位置重新规划；传统做法则修完第一场，再从头处理下一场。你可以随时切断任意线路，对比两种做法。</span></p>
+          <p><span class="en">When a new disaster hits, crews and trucks are planned again at once, from where they are at that moment. Click any line to break it.</span><span class="zh" lang="zh-CN">新的灾害一来，就从抢修队和车辆当时的位置立即重新规划。点击任意线路即可切断它。</span></p>
           <div class="viz-b">
-            <span role="group" aria-label="Method" class="viz-b" style="margin:0"><button type="button" class="chip" data-plan="roll" aria-pressed="true"><span class="en">Rolling plan</span><span class="zh" lang="zh-CN">滚动重规划</span></button><button type="button" class="chip" data-plan="sep" aria-pressed="false"><span class="en">Separate plans</span><span class="zh" lang="zh-CN">分次处理</span></button></span>
-            <span role="group" aria-label="Number of crews" class="viz-b gap" style="margin-top:0"><span class="en">Crews</span><span class="zh" lang="zh-CN">抢修队</span><button type="button" class="chip" data-crews="2" aria-pressed="false">2</button><button type="button" class="chip" data-crews="3" aria-pressed="true">3</button><button type="button" class="chip" data-crews="4" aria-pressed="false">4</button></span>
+            <span role="group" aria-label="Number of crews" class="viz-b" style="margin:0"><span class="en">Crews</span><span class="zh" lang="zh-CN">抢修队</span><button type="button" class="chip" data-crews="2" aria-pressed="false">2</button><button type="button" class="chip" data-crews="3" aria-pressed="true">3</button><button type="button" class="chip" data-crews="4" aria-pressed="false">4</button></span>
           </div>
           <canvas class="map" role="img" aria-label="Map of the 33-node network with damaged lines, repair crews, trucks and their routes"></canvas>
           <p class="say"></p>
@@ -401,14 +405,9 @@ button{font-family:inherit}
             <li class="d" style="--c:#74BBD2"><i data-ico="bat"></i><span class="en">Storage</span><span class="zh" lang="zh-CN">储能</span></li>
             <li class="d" style="--c:#74BBD2"><i data-ico="sun"></i><span class="en">Solar</span><span class="zh" lang="zh-CN">光伏</span></li>
             <li class="d" style="--c:#74BBD2"><i data-ico="wind"></i><span class="en">Wind</span><span class="zh" lang="zh-CN">风电</span></li>
-            <li><span class="en">Gold: main grid. Blue: island on its own sources. Grey: no supply. The number on a fault is its place in the crew’s plan.</span><span class="zh" lang="zh-CN">金色：主网供电。蓝色：孤岛靠自身电源运行。灰色：停电。故障旁的数字是该队伍计划中的次序。</span></li>
+            <li><span class="en">Gold: main grid. Blue: island. Grey: no supply. Numbers show the order of repairs.</span><span class="zh" lang="zh-CN">金色：主网。蓝色：孤岛。灰色：停电。数字表示抢修次序。</span></li>
           </ul>
-          <p class="src"><span class="en">Computed live in your browser with a small model of its own, not the optimization model of the paper. In the case study of the paper, repairs finish 45 minutes earlier with the rolling plan, at 18:00 instead of 18:45.</span><span class="zh" lang="zh-CN">由浏览器用一个独立的小模型实时计算，并非论文中的优化模型。论文算例中，滚动方案的修复完成时间由 18:45 提前到 18:00，早 45 分钟。</span></p>
-          <details class="src">
-            <summary><span class="en">What the live model assumes</span><span class="zh" lang="zh-CN">实时模型的假设</span></summary>
-            <p class="en">Loads are the constant values of the IEEE 33-bus system, 3715 kW in total. Sources follow Table II of the paper, and storage starts at 50 % charge and stops at 10 %. The sun follows a clear day from 6:00 to 20:00, and wind stays at half power. Repairs take 15 to 45 minutes, trips up to 50 minutes, and trucks connect at buses 14, 19 and 30. An island serves as much load as its sources can carry in active power. Voltage limits, reactive power and tie lines are left out. Crews and trucks are planned by a search for little unserved energy and early completion, which does not guarantee the best plan.</p>
-            <p class="zh" lang="zh-CN">负荷取 IEEE 33 节点系统的标准值并保持不变，共 3715 kW。电源参数取自论文表 II，储能从 50 % 电量开始放电，到 10 % 停止。光照按 6:00 至 20:00 的晴天曲线，风电保持半功率。每处抢修 15 至 45 分钟，单程路途不超过 50 分钟，移动电源可接入节点 14、19、30。孤岛按有功平衡尽量多供负荷，不考虑电压、无功和联络线。抢修队和车辆的安排由搜索得到，目标是少停电、早修完，不保证是最优方案。</p>
-          </details>
+          <p class="src"><span class="en">Concept illustration, not exact results.</span><span class="zh" lang="zh-CN">概念示意图，不代表精确结果。</span></p>
         </div>
       </li>
       <li data-type="conference">
