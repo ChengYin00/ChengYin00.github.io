@@ -1,10 +1,9 @@
 /* © 2026 Cheng Yin. All rights reserved.
-   Two interactive figures under the journal papers, on the IEEE 33-node network.
-   1) IEEE Trans. Smart Grid 15(6), 2024. "Case study" replays Case 1: switch states and zones
-      from Fig. 14, crews and trucks from Figs. 10 to 12, sources from Tables II and III, load
-      shedding measured on Figs. 7 and 8. "Try it" shows the zoning rule itself.
-   2) Sustain. Energy Grids Netw. 39, 2024. A small live model of rolling recovery, solved in the
-      browser by recovery(): active power only. Not the MILP of the paper. */
+   Two interactive concept figures for the journal papers, on the IEEE 33-node network. Each one
+   opens with the button beside "Cite".
+   1) IEEE Trans. Smart Grid 15(6), 2024: switch states and zones from Fig. 14, crews and trucks
+      from Figs. 10 to 12, sources from Tables II and III, curves measured on Figs. 7 and 8.
+   2) Sustain. Energy Grids Netw. 39, 2024: a small live model, solved by recovery(). */
 (function () {
   'use strict';
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +53,7 @@
   line(2, 19); line(3, 23); line(6, 26);
   line(8, 21, 1, [[7, 0.7]]); line(9, 15, 1, [[8, -0.48], [14, -0.48]]); line(12, 22, 1, [[11, 1.35]]); line(18, 33, 1, [[17, -0.95]]); line(25, 29, 1);
   var DEPOT = { crew: [0, -1.35], gen: [14.8, -1.9] };
-  var DOCK = { 14: { gen: [12.1, 0.78], bat: [14.1, 0.78] }, 30: { gen: [8.6, -1.72], bat: [10.5, -1.72] }, 19: { gen: [-0.4, 1.35], bat: [-0.4, 0.75] } };
+  var DOCK = { 14: { gen: [12.1, 0.78], bat: [14.1, 0.78] }, 30: { gen: [9, -2], bat: [9, -2] }, 19: { gen: [-0.4, 1.35], bat: [-0.4, 0.75] } };
 
   function ranges(list) {
     var out = [], s = list[0], p = s;
@@ -74,11 +73,12 @@
     var zones = [];
     var api = { get tau() { return tau; }, set: function (v) { tau = clamp(v, 0, cfg.T); label(); }, play: setPlay, wake: wake, strike: strike, note: function () { noteKey = ''; }, relayout: function () { layout(); frame(1, false); } };
 
-    function pt(u) { return tall ? [W / 2 + (-u[1] - 0.27) * uy, 34 + (u[0] + 0.4) * ux] : [58 + u[0] * ux, 42 + (u[1] + 1.9) * uy]; }
+    function pt(u) { return tall ? [W / 2 + (-u[1] - 0.27) * uy, 34 + (u[0] + 0.4) * ux] : [58 + u[0] * ux, 64 + (u[1] + 1.9) * uy]; }
     function layout() {
+      if (!map.clientWidth) return;
       q = Math.min(devicePixelRatio || 1, 2);
       W = map.clientWidth; tall = W < 600;
-      if (tall) { ux = 35; uy = (W - 70) / 3.25; H = 34 + 17.8 * ux + 26; r0 = 13; big = 0.8; } else { ux = (W - 100) / 17; uy = clamp(ux * 1.6, 56, 94); H = 42 + 3.25 * uy + 52; r0 = Math.min(19, ux * 0.4); big = clamp(ux / 52, 0.74, 1.05); }
+      if (tall) { ux = 35; uy = (W - 70) / 3.25; H = 34 + 17.8 * ux + 26; r0 = 13; big = 0.8; } else { ux = (W - 100) / 17; uy = clamp(ux * 1.6, 56, 94); H = 64 + 3.25 * uy + 52; r0 = Math.min(19, ux * 0.4); big = clamp(ux / 52, 0.74, 1.05); }
       fs = tall ? 10.5 : 11.5;
       map.style.height = H + 'px'; [map, fa, fb].forEach(function (m) { m.width = W * q; m.height = H * q; });
       TW = tl.clientWidth; pen.small = TW < 560; pen.rh = pen.small ? 20 : 25; L = pen.small ? 34 : 164; TH = Math.round(cfg.height(pen)); tl.style.height = TH + 'px'; tl.width = TW * q; tl.height = TH * q;
@@ -153,7 +153,7 @@
       if (s.bus) return pt(DOCK[s.bus][v.kind]);
       if (s.home) return home(v);
       var n = ln[ID[s.line]], p = mid(s.line), flat = Math.abs(n.pts[1][0] - n.pts[0][0]) > Math.abs(n.pts[1][1] - n.pts[0][1]);
-      return flat ? [p[0], p[1] - 34 * big - 4] : [p[0] + (tall ? -36 : 36 * big), p[1]];
+      return flat ? [p[0], p[1] + (tall ? 1 : -1) * (34 * big + 4)] : [p[0] + (tall ? -36 : 36 * big), p[1]];
     }
     /* Where a vehicle is at time tau. Every stop has a (arrival) and b (end of work or stay);
        d is the departure towards it, by default the end of the stop before. */
@@ -256,7 +256,7 @@
       var w = 42 * big, x = r.p[0], y = r.p[1];
       if (!r.home) { g.fillStyle = 'rgba(13,30,37,.88)'; g.beginPath(); g.rect(x - w / 2 - 3, y - w / 3 - 2, w + 6, w * 0.7 + 3); g.fill(); }
       icon(g, r.v.kind === 'gen' ? 'truckgen' : 'truckbat', x, y, w, rgba(r.v.col, 1), r.go && r.left);
-      if (r.at) { var above = !tall && r.at.bus === 30; g.fillStyle = rgba(r.v.col, 1); g.font = '600 ' + fs + 'px ' + SANS; g.fillText(Math.round(r.at.kw(tau)) + ' kW', x, y + (above ? -w * 0.36 - 6 : w * 0.36 + 13)); }
+      if (r.at && r.at.kw(tau) > 0.5) { var above = !tall && r.at.bus === 30; g.fillStyle = rgba(r.v.col, 1); g.font = '600 ' + fs + 'px ' + SANS; g.fillText(Math.round(r.at.kw(tau)) + ' kW', x, y + (above ? -w * 0.36 - 6 : w * 0.36 + 13)); }
     }
     /* A depot. Vehicles that are out leave a faint outline in their bay. */
     function hut(kind, name, vs) {
@@ -340,7 +340,7 @@
       for (var j = 1; j <= 12; j++) pts.push([x + (m[0] - x) * j / 12 + (j < 12 ? (Math.random() - 0.5) * 26 : 0), -8 + (m[1] + 8) * j / 12]);
       bolts.push({ pts: pts, life: 1 });
     }
-    function frame(k, flow) { drawMap(k, flow); if (!tl.hidden) drawTl(); write(); }
+    function frame(k, flow) { if (!W) return; drawMap(k, flow); if (!tl.hidden) drawTl(); write(); }
 
     btn.addEventListener('click', function () { setPlay(!playing); });
     var drag = false;
@@ -373,6 +373,10 @@
     return api;
   }
 
+  /* Show or hide a figure with the button beside "Cite". */
+  document.querySelectorAll('.fig-b').forEach(function (b) {
+    b.addEventListener('click', function () { var f = document.getElementById(b.getAttribute('aria-controls')); f.hidden = !f.hidden; b.setAttribute('aria-expanded', String(!f.hidden)); });
+  });
   function closedBut(open) { var c = LINES.map(function () { return true; }); open.forEach(function (n) { c[ID[n]] = false; }); return c; }
   function group(fig, attr, fn) {
     var bs = fig.querySelectorAll('[data-' + attr + ']');
@@ -466,8 +470,7 @@
           c.strokeStyle = s[1]; c.lineWidth = s[2]; c.lineJoin = 'round'; c.beginPath(); s[0].forEach(function (v, j) { c.lineTo(p.x(j + 0.5), y(v)); }); c.stroke();
           c.fillStyle = s[1]; c.beginPath(); c.arc(p.x(k + 0.5), y(s[0][k]), 5, 0, 7); c.fill();
         });
-        var f = function (v) { return Math.round(v) + ' %'; };
-        p.text((zh ? '智能分区与合并 ' : 'With zoning and merging ') + f(A[k]), p.w - p.r, 12, '#F0CD86', 'right'); p.text((zh ? '微电网数量固定 ' : 'Fixed number of microgrids ') + f(B[k]), p.w - p.r, 28, 'rgba(178,194,196,1)', 'right');
+        p.text((zh ? '智能分区与合并' : 'With zoning and merging'), p.w - p.r, 12, '#F0CD86', 'right'); p.text((zh ? '微电网数量固定' : 'Fixed number of microgrids'), p.w - p.r, 28, 'rgba(178,194,196,1)', 'right');
         if (!p.small) p.text(zh ? '分区数' : 'Zones', 34, 169); COUNT.forEach(function (n, j) { p.text(String(n), p.x(j + 0.5), 169, j === k ? '#F0CD86' : 'rgba(178,194,196,.9)', 'center', j === k ? 16 : 13); });
         var n = zh ? ['抢修队 1', '抢修队 2', '移动发电车', '移动储能车'] : ['Repair crew 1', 'Repair crew 2', 'Mobile generator', 'Mobile storage'];
         V.forEach(function (v, j) { p.row(180 + j * p.rh, v, n[j]); });
@@ -626,7 +629,8 @@
       st.crews.forEach(function (c) { c.forEach(function (x) { if (!x.home) st.faults.forEach(function (f) { if (f.i === x.i) f.fix = x.b; }); }); });
       st.trucks = trucks; retire(trucks, T, st.faults, last(st.faults)); return st;
     }
-    /* Separate: the new job starts when the last repair of the one before is done. */
+    /* A plan for a new job after the last repair of the one before: used for the first disaster, and
+       as the starting point of the rolling plan. */
     function separate(st, s, no) {
       var S = Math.max(s.at, last(st.faults)), jobs = s.lines.map(function (n) { return IDX[n]; });
       jobs.forEach(function (i) { st.faults.push({ i: i, hit: s.at, fix: INF, no: no, wait: S }); }); return decide(st, S, jobs);
@@ -657,25 +661,25 @@
   var F2 = document.getElementById('viz-roll');
   if (F2) (function () {
     var M = recovery(), DER = { 10: ['gen'], 14: ['gen'], 24: ['gen'], 29: ['gen'], 20: ['sun', 'bat'], 26: ['sun', 'bat'], 23: ['wind', 'bat'] }, COL = [PINK, GREEN, LILAC, CREAM];
-    var strikes, crews = 3, method = 'roll', RUN = {}, cfg;
+    var strikes, crews = 3, RUN = {}, cfg;
     function start() { strikes = [{ at: 0, lines: ['30-31', '19-20', '14-15', '31-32', '6-26', '15-16'] }, { at: 4, lines: ['11-12', '24-25', '9-10', '3-23'] }]; }
     function compute() {
-      RUN = { roll: M.solve('roll', strikes, crews), sep: M.solve('sep', strikes, crews) };
-      ['roll', 'sep'].forEach(function (k) { var r = RUN[k]; r.log.forEach(function (l) { l.trucks.forEach(function (c, j) { c.forEach(function (x) { if (x.bus) x.kw = function (t) { var s = RUN[k].rec[Math.floor(t / M.DT + 1e-6)]; return s ? s.pw[j] : 0; }; }); }); }); });
-      var T = Math.ceil(Math.max(RUN.roll.back, RUN.sep.back) + 0.25); if (cfg) cfg.T = T; return T;
+      var run = RUN = M.solve('roll', strikes, crews), T = Math.ceil(run.back + 0.25);
+      run.log.forEach(function (l) { l.trucks.forEach(function (c, j) { c.forEach(function (x) { if (x.bus) x.kw = function (t) { var s = run.rec[Math.floor(t / M.DT + 1e-6)]; return s ? s.pw[j] : 0; }; }); }); });
+      if (cfg) cfg.T = T; return T;
     }
     start();
     function phase(t) { var n = 0; strikes.forEach(function (s, k) { if (s.at <= t) n = k; }); return n; }
     function down(run, t) { return Object.keys(run.fault).filter(function (n) { var f = run.fault[n]; return f.hit <= t && t < f.fix; }); }
     function fleet(t) {
-      var l = RUN[method].log[phase(t)];
+      var l = RUN.log[phase(t)];
       return l.crews.map(function (s, k) { return { kind: 'crew', tag: String(k + 1), col: COL[k], stops: s }; }).concat([{ kind: 'gen', col: GOLD, stops: l.trucks[0] }, { kind: 'bat', col: BLUE, stops: l.trucks[1] }]);
     }
     cfg = {
-      T: compute(), tick: 4, pace: 1150, head: 38, noTies: true, plain: true, routes: true, sources: [], der: DER,
-      height: function (p) { return 156 + (crews + 2) * p.rh + 30; }, strikes: function () { return strikes; },
+      T: compute(), tick: 4, pace: 1150, head: 22, noTies: true, plain: true, routes: true, sources: [], der: DER,
+      height: function (p) { return 140 + (crews + 2) * p.rh + 30; }, strikes: function () { return strikes; },
       state: function (t) {
-        var r = RUN[method], fix = {}, slot = r.rec[Math.floor(t / M.DT + 1e-6)], cut = LINES.map(function (l, k) { var f = r.fault[l.name]; if (!f) return 0; fix[k] = f.fix; return f.hit <= t && t < f.fix ? (f.wait > t ? 2 : 1) : 0; });
+        var r = RUN, fix = {}, slot = r.rec[Math.floor(t / M.DT + 1e-6)], cut = LINES.map(function (l, k) { var f = r.fault[l.name]; if (!f) return 0; fix[k] = f.fix; return f.hit <= t && t < f.fix ? 1 : 0; });
         return {
           cut: cut, fix: fix, crews: crews, closed: LINES.map(function (l, k) { return !l.tie && !cut[k]; }),
           info: function (b) { var z = slot && slot.of && slot.of[b], e = z && slot.z.filter(function (x) { return x[0] === z; })[0]; return e ? { on: e[1] > 0, got: e[1], load: z.load } : { on: true, got: 0, load: 0 }; }
@@ -687,28 +691,20 @@
         hitNow([l.name]); return true;
       },
       note: function (t) {
-        var n = phase(t), r = RUN[method], s = strikes[n], open = down(r, t).length, all = Object.keys(r.fault), done = all.filter(function (k) { return r.fault[k].fix <= t; }).length, m = s.lines.length, mv = r.moved[n] || 0;
-        if (n && t - s.at < 2.4 && r.fault[s.lines[0]].wait <= s.at) return ['New damage on ' + m + (m === 1 ? ' line' : ' lines') + '. Whoever is on a trip or a repair completes it. Everything after that is planned again' + (mv ? ', and ' + mv + (mv === 1 ? ' repair moves' : ' repairs move') + ' to another crew.' : '.'), '新增 ' + m + ' 处故障。正在途中或抢修中的队伍先完成当前任务，之后的安排全部重新规划' + (mv ? '，' + mv + ' 处改派给其他队伍。' : '。')];
-        if (n && t - s.at < 2.4) return ['New damage on ' + m + (m === 1 ? ' line. It has' : ' lines. They have') + ' to wait until the job before is done.', '新增 ' + m + ' 处故障，要等上一次抢修结束才开始处理。'];
+        var n = phase(t), r = RUN, s = strikes[n], open = down(r, t).length, all = Object.keys(r.fault), done = all.filter(function (k) { return r.fault[k].fix <= t; }).length, m = s.lines.length, mv = r.moved[n] || 0;
+        if (n && t - s.at < 2.4) return ['New damage on ' + m + (m === 1 ? ' line' : ' lines') + '. Whoever is on a trip or a repair completes it. Everything after that is planned again' + (mv ? ', and ' + mv + (mv === 1 ? ' repair moves' : ' repairs move') + ' to another crew.' : '.'), '新增 ' + m + ' 处故障。正在途中或抢修中的队伍先完成当前任务，之后的安排全部重新规划' + (mv ? '，' + mv + ' 处改派给其他队伍。' : '。')];
         if (!open) return t >= r.back ? ['All lines are repaired, and every crew and truck is back at its depot.', '全部线路修复，抢修队和车辆都已回到基地。'] : ['All lines are repaired and all load is served. Crews and trucks drive home.', '全部线路修复，负荷全部供电，抢修队和车辆正在返回基地。'];
-        var w = all.filter(function (k) { var f = r.fault[k]; return f.hit <= t && f.wait > t; }).length;
-        return [(n === 0 && t < 2 ? 'Crews and trucks leave their depots. ' : '') + done + ' repaired, ' + open + ' open' + (w ? ', ' + w + ' of them waiting for the job before to end.' : '.'), (n === 0 && t < 2 ? '抢修队和移动电源从基地出发。' : '') + '已修复 ' + done + ' 处，剩余 ' + open + ' 处' + (w ? '，其中 ' + w + ' 处在等上一次抢修结束。' : '。')];
+        return [(n === 0 && t < 2 ? 'Crews and trucks leave their depots. ' : '') + done + ' repaired, ' + open + ' open.', (n === 0 && t < 2 ? '抢修队和移动电源从基地出发。' : '') + '已修复 ' + done + ' 处，剩余 ' + open + ' 处。'];
       },
       timeline: function (p, tau) {
-        var c = p.c, zh = isZh(), top = 44, bot = 134, mx = 10, pc = function (r, j) { return r.rec[j] ? r.rec[j].out / M.TOTAL * 100 : 0; }; ['roll', 'sep'].forEach(function (k) { RUN[k].rec.forEach(function (s, j) { mx = Math.max(mx, pc(RUN[k], j)); }); }); mx = Math.ceil(mx / 20) * 20;
+        var c = p.c, zh = isZh(), top = 28, bot = 118, pc = function (j) { return RUN.rec[j] ? RUN.rec[j].out / M.TOTAL * 100 : 0; }, mx = Math.ceil(RUN.rec.reduce(function (a, _, j) { return Math.max(a, pc(j)); }, 10) / 20) * 20;
         var y = function (v) { return bot - v / mx * (bot - top); };
-        if (!p.small) p.text(zh ? '未供负荷占比' : 'Load not served', 0, top + 5);
+        if (p.small) p.text(zh ? '未供负荷占比（%）' : 'Load not served (%)', p.w - p.r, 11, '#F0CD86', 'right'); else p.text(zh ? '未供负荷占比' : 'Load not served', 0, top + 5);
         [0, mx / 2, mx].forEach(function (v) { c.strokeStyle = 'rgba(236,230,216,.14)'; c.lineWidth = 1; c.beginPath(); c.moveTo(p.l, y(v)); c.lineTo(p.w - p.r, y(v)); c.stroke(); p.text(v + (p.small ? '' : ' %'), p.l - 8, y(v) + 4, null, 'right', 11); });
-        (method === 'roll' ? ['sep', 'roll'] : ['roll', 'sep']).forEach(function (k) {
-          var sel = k === method, col = k === 'roll' ? '240,205,134' : '176,190,214', r = RUN[k]; c.lineJoin = 'round'; c.beginPath(); for (var j = 0; j < cfg.T / M.DT; j++) { c.lineTo(p.x(j * M.DT), y(pc(r, j))); c.lineTo(p.x((j + 1) * M.DT), y(pc(r, j))); }
-          c.strokeStyle = 'rgba(' + col + ',' + (sel ? 1 : 0.65) + ')'; c.lineWidth = sel ? 3 : 1.8; if (!sel) c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]);
-          if (sel) { c.lineTo(p.x(cfg.T), y(0)); c.lineTo(p.x(0), y(0)); c.fillStyle = 'rgba(' + col + ',.13)'; c.fill(); }
-          c.strokeStyle = 'rgba(' + col + ',1)'; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x(r.end), bot + 3); c.lineTo(p.x(r.end), bot + 15); c.stroke();
-        });
-        strikes.forEach(function (s) { var x = p.x(s.at), o = s.at ? 0 : 8; c.strokeStyle = rgba(RED, 0.8); c.lineWidth = 1.4; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(x, 40); c.lineTo(x, p.h - 26); c.stroke(); c.setLineDash([]); c.fillStyle = rgba(RED, 1); c.beginPath(); c.arc(x + o, 31, 8, 0, 7); c.fill(); icon(c, 'bolt', x + o, 31, 11, INK); });
-        var sum = function (k) { var r = RUN[k]; return (k === 'roll' ? (zh ? '滚动重规划：' : 'Rolling: ') : zh ? '分次处理：' : 'Separate: ') + clock(r.end) + (zh ? ' 修完，缺供 ' : p.small ? ', ' : ' last repair, ') + r.lost.toFixed(2) + ' MWh' + (zh || p.small ? '' : ' not served'); };
-        p.text(sum('roll'), p.w - p.r, 11, '#F0CD86', 'right'); p.text(sum('sep'), p.w - p.r, 27, 'rgba(186,200,222,1)', 'right');
-        fleet(tau).forEach(function (v, k) { p.row(156 + k * p.rh, v, v.kind === 'crew' ? (zh ? '抢修队 ' : 'Repair crew ') + (k + 1) : v.kind === 'gen' ? (zh ? '移动发电车' : 'Mobile generator') : zh ? '移动储能车' : 'Mobile storage'); });
+        c.lineJoin = 'round'; c.beginPath(); for (var j = 0; j < cfg.T / M.DT; j++) { c.lineTo(p.x(j * M.DT), y(pc(j))); c.lineTo(p.x((j + 1) * M.DT), y(pc(j))); }
+        c.strokeStyle = '#F0CD86'; c.lineWidth = 3; c.stroke(); c.lineTo(p.x(cfg.T), y(0)); c.lineTo(p.x(0), y(0)); c.fillStyle = 'rgba(240,205,134,.13)'; c.fill();
+        strikes.forEach(function (s) { var x = p.x(s.at), o = s.at ? 0 : 8; c.strokeStyle = rgba(RED, 0.8); c.lineWidth = 1.4; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(x, 24); c.lineTo(x, p.h - 26); c.stroke(); c.setLineDash([]); c.fillStyle = rgba(RED, 1); c.beginPath(); c.arc(x + o, 15, 8, 0, 7); c.fill(); icon(c, 'bolt', x + o, 15, 11, INK); });
+        fleet(tau).forEach(function (v, k) { p.row(140 + k * p.rh, v, v.kind === 'crew' ? (zh ? '抢修队 ' : 'Repair crew ') + (k + 1) : v.kind === 'gen' ? (zh ? '移动发电车' : 'Mobile generator') : zh ? '移动储能车' : 'Mobile storage'); });
       }
     };
     var api = window.vizRoll = player(F2, cfg);
@@ -722,7 +718,6 @@
       while (pick.length < 3 && ok.length) pick.push(ok.splice(Math.random() * ok.length | 0, 1)[0]); hitNow(pick);
     });
     act(F2, 'reset', function () { start(); compute(); api.note(); api.set(0); api.relayout(); api.play(true); });
-    group(F2, 'plan', function (m) { method = m; api.note(); if (api.tau >= cfg.T) api.set(Math.max(0, strikes[strikes.length - 1].at - 1)); api.play(true); });
     group(F2, 'crews', function (m) { crews = +m; compute(); api.note(); api.set(api.tau); api.relayout(); api.play(true); });
     window.vizRun = function (n, st) { if (n) { crews = n; if (st) strikes = st; compute(); } return { run: RUN, T: cfg.T, strikes: strikes }; };
   })();
