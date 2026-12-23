@@ -5,17 +5,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cheng Yin homepage</title>
-<meta name="claude:search" content="Personal academic homepage of a doctoral researcher working on energy system optimization and human thermal comfort. Visitors read the research focus, career path, publications and honors, switch between English and Chinese, filter publications, copy citations and download a CV as a PDF built from the page. Dark petrol background with champagne serif type and live isotherm lines in the hero. Also an academic portfolio, online CV or personal website.">
+<meta name="claude:search" content="Personal academic homepage of a doctoral researcher working on energy system optimization and human thermal comfort. Visitors read the research focus, career path, publications and honors, switch between English and Chinese, filter publications, copy citations and download a CV as a PDF built from the page. Dark petrol background with champagne serif type, a live simulated room behind the page and an interactive distribution network. Also an academic portfolio, online CV or personal website.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Hanken+Grotesk:wght@400;500;600&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* Plan: one visual world, night petrol with champagne type. Left-aligned; each section is a 4-col title rail plus an 8-col body. The isotherm lines behind the hero are the only loud element; everything below stays quiet. Content note: this page is also the source of the exported CV (cv.js reads the English text), so edit content here only. */
+/* Plan: one visual world, night petrol with champagne type. Left-aligned; each section is a 4-col title rail plus an 8-col body. The simulated room behind the page (fx.js) is the loud element: full strength in the hero, dimmed behind the text. Content note: this page is also the source of the exported CV (cv.js reads the English text), so edit content here only. */
 :root{--bg:#10232B;--surface:#16303A;--line:rgba(236,230,216,.15);--text:#ECE6D8;--muted:#A3B4B6;--gold:#CDB57F;--warm:#E6A06E;--cool:#74BBD2;
 --display:"Cormorant Garamond","Noto Serif SC","Songti SC",Georgia,serif;--body:"Hanken Grotesk","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.65 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;color:var(--text);font:400 17px/1.65 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 html[data-lang="en"] .zh,html[data-lang="zh"] .en{display:none!important}
 .wrap{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 .sec{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px 48px;padding:76px 0;border-top:1px solid var(--line)}
@@ -25,6 +25,11 @@ button{font-family:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
 @media(max-width:760px){.sec{grid-template-columns:minmax(0,1fr);padding:52px 0}.sec>h2{position:static}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+#field{position:fixed;inset:0;z-index:-1;width:100%;height:100%;display:none;pointer-events:none}
+.fx #field{display:block}
+/* Language switch opens as a circle from the button; lists re-sort in place. */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 </style>
 </head>
 <body>
@@ -35,7 +40,10 @@ button{font-family:inherit}
 .mark{font:600 23px/1 "Cormorant Garamond",Georgia,serif;color:var(--text);text-decoration:none;margin-right:auto}
 .top nav{display:flex;gap:22px;font-size:14.5px}
 .top nav a{color:var(--muted);text-decoration:none}
-.top nav a:hover{color:var(--text)}
+.top nav a:hover,.top nav a[aria-current]{color:var(--text)}
+.top nav a{padding:4px 0;background:linear-gradient(var(--gold),var(--gold)) 0 100%/0 1.5px no-repeat;transition:background-size .3s}
+.top nav a[aria-current]{background-size:100% 1.5px}
+#progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;transform:scaleX(0);transform-origin:0 0;background:linear-gradient(90deg,var(--cool),var(--gold) 55%,var(--warm))}
 .lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
 .lang button{font-weight:500;font-size:13px;line-height:1;padding:7px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
 .lang button[aria-pressed="true"]{background:var(--gold);color:var(--bg)}
@@ -57,32 +65,39 @@ button{font-family:inherit}
       <button type="button" id="lang-zh" data-set-lang="zh" aria-pressed="false" lang="zh-CN">中文</button>
     </div>
   </div>
+  <div id="progress" aria-hidden="true"></div>
 </header>
 
 <style>
-.hero{position:relative;overflow:hidden}
-#field{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.45),#000 60%);mask-image:linear-gradient(90deg,rgba(0,0,0,.45),#000 60%)}
-.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:40px;align-items:end;padding-top:clamp(48px,7vw,92px);padding-bottom:clamp(40px,6vw,72px)}
+.hero{position:relative;min-height:min(calc(100vh - 61px),860px);display:grid;align-items:center}
+.hero-in{position:relative;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:32px;align-items:end;padding-top:clamp(48px,7vw,92px);padding-bottom:clamp(40px,6vw,72px)}
 .role{margin:0 0 16px;color:var(--muted);font-size:16px;line-height:1.5}
 .role a{color:var(--muted)}
-.hero h1{font:500 clamp(64px,10.5vw,132px)/.92 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin:0 0 30px;color:var(--gold);white-space:nowrap}
+.hero h1{font:500 clamp(64px,10.5vw,132px)/.92 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin:0 0 30px;color:var(--gold);white-space:nowrap;position:relative;width:max-content}
+.hero h1.live{color:transparent}
+.hero h1 canvas{position:absolute;pointer-events:none}
 .thesis{font:500 clamp(24px,2.7vw,34px)/1.24 var(--display);margin:0 0 14px;max-width:21em;text-wrap:balance}
-.sub{margin:0 0 30px;color:var(--muted);max-width:34em}
+.sub{margin:0 0 30px;color:#B9C7C8;max-width:34em}
 .links{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0}
-.links a,.links button{display:inline-block;padding:9px 16px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-size:15px;line-height:1.3;background:rgba(16,35,43,.6);cursor:pointer}
+.links a,.links button{display:inline-block;padding:9px 14px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-size:15px;line-height:1.3;background:rgba(16,35,43,.6);cursor:pointer}
 .links a:hover,.links button:hover{border-color:var(--gold);color:var(--gold)}
 .links a.primary{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
 .links a.primary:hover{color:var(--bg);background:#DBC694}
 .links button{border-color:var(--gold);color:var(--gold)}
 .side{width:min(100%,300px);margin-left:auto}
-.bubble{font-size:13.5px;line-height:1.55;color:var(--muted)}
+.bubble{font-size:14px;line-height:1.55;color:#B9C7C8}
 .bubble p{margin:0}
 .bubble-n{margin-top:12px!important;display:flex;gap:12px;align-items:baseline}
 .bubble-n b{font:500 44px/1 var(--display);color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
-@media(max-width:900px){.hero-in{grid-template-columns:minmax(0,1fr)}.side{margin:0;width:100%}#field{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%);mask-image:linear-gradient(180deg,rgba(0,0,0,.25),#000 70%)}}
+@media(max-width:900px){.hero-in{grid-template-columns:minmax(0,1fr)}.side{margin:0;width:100%}}
+.pill{font-weight:500;font-size:14px;line-height:1;padding:10px 16px;border-radius:999px;border:1px solid var(--gold);background:rgba(16,35,43,.6);color:var(--gold);cursor:pointer}
+.pill:hover:not(:disabled){background:var(--gold);color:var(--bg)}
+.pill:disabled{border-color:var(--line);color:var(--muted);cursor:default}
+.bubble .pill{margin-top:14px}
+.role,.thesis,.sub,.bubble p{text-shadow:0 0 3px var(--bg),0 0 12px var(--bg),0 0 22px var(--bg)}
 </style>
+<canvas id="field" aria-hidden="true"></canvas>
 <section class="hero" id="top">
-  <canvas id="field" aria-hidden="true"></canvas>
   <div class="wrap hero-in">
     <div>
       <p class="role">
@@ -108,41 +123,13 @@ button{font-family:inherit}
     </div>
     <div class="side">
       <div class="bubble">
-        <p><span class="en">This room is yours. Move your pointer: comfort follows you and the rest of the room is left alone. Click anywhere to switch between winter and summer.</span><span class="zh" lang="zh-CN">这个房间归你。移动指针，舒适区会跟着你走，房间其余部分不去管它。点击任意位置可切换冬夏。</span></p>
+        <p><span class="en">This room is yours. Move your pointer: the air moves with you, comfort follows, and the rest of the room is left alone.</span><span class="zh" lang="zh-CN">这个房间归你。移动指针，空气随你流动，舒适区跟着你走，房间其余部分不去管它。</span></p>
         <p class="bubble-n"><b><span id="share">0</span> %</b><span class="en">of the energy it would take to condition the whole room (<span id="season-en">winter</span>)</span><span class="zh" lang="zh-CN">相当于给整个房间<span id="season-zh">供暖</span>所需能量的比例</span></p>
+        <button type="button" class="pill" id="season"></button>
       </div>
     </div>
   </div>
 </section>
-
-<style>
-.brief{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;padding:44px 0;list-style:none;margin:0;border-top:1px solid var(--line)}
-.brief li{font-size:15.5px;color:var(--muted);line-height:1.55}
-.brief strong{display:block;color:var(--text);font:500 25px/1.2 var(--display);margin-bottom:6px}
-@media(max-width:760px){.brief{grid-template-columns:minmax(0,1fr);gap:24px;padding:36px 0}}
-</style>
-<div class="wrap">
-  <ul class="brief">
-    <li>
-      <strong class="en">Two first-author journal papers</strong>
-      <span class="en">in IEEE Transactions on Smart Grid and Sustainable Energy, Grids and Networks.</span>
-      <strong class="zh" lang="zh-CN">两篇第一作者期刊论文</strong>
-      <span class="zh" lang="zh-CN">发表于 IEEE Transactions on Smart Grid 与 Sustainable Energy, Grids and Networks。</span>
-    </li>
-    <li>
-      <strong class="en">National Scholarship</strong>
-      <span class="en">awarded by China's Ministry of Education to the top 0.2% of students.</span>
-      <strong class="zh" lang="zh-CN">国家奖学金</strong>
-      <span class="zh" lang="zh-CN">由教育部授予排名前 0.2% 的学生。</span>
-    </li>
-    <li>
-      <strong class="en">GPA 3.86 / 4.00</strong>
-      <span class="en">in both the M.S. at Xi'an Jiaotong University and the B.S. at Sichuan University.</span>
-      <strong class="zh" lang="zh-CN">GPA 3.86 / 4.00</strong>
-      <span class="zh" lang="zh-CN">西安交通大学硕士与四川大学本科阶段均为此成绩。</span>
-    </li>
-  </ul>
-</div>
 
 <main class="wrap">
 
@@ -158,6 +145,15 @@ button{font-family:inherit}
 .trio p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55}
 .tools{margin:10px 0 0;color:var(--muted);font-size:15.5px}
 .duo + .tools{margin-top:34px}
+.net{margin:44px 0 0;border-top:1px solid var(--line);padding-top:22px}
+.net h3{font:500 27px/1.2 var(--display);margin:0 0 6px}
+.net p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55;max-width:44em}
+#grid{display:block;width:100%;margin:14px 0 6px;touch-action:manipulation}
+.net .state{color:var(--text);min-height:3.1em}
+.net-b{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.key{list-style:none;display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 10px;padding:0;color:var(--muted);font-size:13.5px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;border:1.5px solid var(--c);background:var(--c)}
+.key .ring i{background:transparent}
 .tools strong{color:var(--text);font-weight:600;margin-right:10px}
 @media(max-width:760px){.duo,.trio{grid-template-columns:minmax(0,1fr);gap:22px}}
 </style>
@@ -181,12 +177,35 @@ button{font-family:inherit}
     <p class="tools"><strong><span class="en">Methods</span><span class="zh" lang="zh-CN">方法</span></strong><span class="en">Mixed-integer and convex optimization, optimal control, reinforcement learning, graph neural networks, physics-informed learning</span><span class="zh" lang="zh-CN">混合整数与凸优化、最优控制、强化学习、图神经网络、物理信息学习</span></p>
     <p class="tools"><strong><span class="en">Tools</span><span class="zh" lang="zh-CN">工具</span></strong>Python, PyTorch, MATLAB/Simulink, EnergyPlus, Gurobi, YALMIP, CVXPY, LaTeX<span class="en">, and AI tools</span><span class="zh" lang="zh-CN">，以及 AI 工具</span></p>
     <p class="tools"><strong><span class="en">Languages</span><span class="zh" lang="zh-CN">语言</span></strong><span class="en">Chinese (native), English (fluent)</span><span class="zh" lang="zh-CN">中文（母语），英语（流利）</span></p>
+    <div class="net">
+      <h3><span class="en">Break this power grid</span><span class="zh" lang="zh-CN">试着弄坏这张电网</span></h3>
+      <p><span class="en">Cut a line, or send a storm. Switches bring supply in another way, and what stays cut off survives as small microgrids until the repair crew arrives.</span><span class="zh" lang="zh-CN">切断一条线路，或者来一场风暴。开关会从别的路径恢复供电，仍被隔开的部分以微电网的形式撑到抢修队到来。</span></p>
+      <canvas id="grid" role="img" aria-label="Distribution network with 33 buses, 32 lines and 5 tie switches"></canvas>
+      <ul class="key">
+        <li style="--c:#F0CD86"><i></i><span class="en">Main grid</span><span class="zh" lang="zh-CN">主网供电</span></li>
+        <li style="--c:#74BBD2"><i></i><span class="en">Microgrid</span><span class="zh" lang="zh-CN">微电网供电</span></li>
+        <li class="ring" style="--c:#74BBD2"><i></i><span class="en">Local source</span><span class="zh" lang="zh-CN">本地电源</span></li>
+        <li class="ring" style="--c:#7F979E"><i></i><span class="en">No supply</span><span class="zh" lang="zh-CN">停电</span></li>
+      </ul>
+      <p class="state" id="grid-msg" aria-live="polite"></p>
+      <div class="net-b">
+        <button type="button" class="pill" id="storm"><span class="en">Send a storm</span><span class="zh" lang="zh-CN">来一场风暴</span></button>
+        <button type="button" class="pill" id="crew" disabled><span class="en">Send the repair crew</span><span class="zh" lang="zh-CN">派出抢修队</span></button>
+      </div>
+      <p><small><span class="en">A simplified illustration on the IEEE 33-bus test feeder. It follows simple rules, not the optimization models in my papers.</span><span class="zh" lang="zh-CN">基于 IEEE 33 节点测试系统的简化演示，只按简单规则运行，并非论文中的优化模型。</span></small></p>
+    </div>
   </div>
 </section>
 
 <style>
-.stage{padding:24px 0;border-top:1px solid var(--line)}
-.stage:first-child{border-top:0;padding-top:0}
+.route{position:relative;padding-left:34px}
+.route::before,.route::after{content:"";position:absolute;left:6px;top:12px;bottom:0;width:2px;background:var(--line)}
+.route::after{background:linear-gradient(var(--gold),var(--cool));transform:scaleY(var(--p,0));transform-origin:0 0;box-shadow:0 0 14px rgba(205,181,127,.5)}
+.stage{position:relative;padding:28px 0}
+.stage:first-child{padding-top:0}
+.stage::before{content:"";position:absolute;z-index:1;left:-34px;top:37px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid #4A626A;transition:background .4s,border-color .4s,box-shadow .4s}
+.stage:first-child::before{top:9px}
+.stage.lit::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 5px rgba(205,181,127,.18),0 0 22px rgba(205,181,127,.6)}
 .stage-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
 .stage-h h3{font:500 27px/1.2 var(--display);margin:0}
 .when{color:var(--gold);font-variant-numeric:tabular-nums;font-size:15px;margin:0}
@@ -200,7 +219,7 @@ button{font-family:inherit}
 </style>
 <section class="sec" id="path">
   <h2><span class="en">Path</span><span class="zh" lang="zh-CN">经历</span></h2>
-  <div>
+  <div class="route">
     <div class="stage" data-cv-name="École Polytechnique Fédérale de Lausanne (EPFL)" data-place="Lausanne, Switzerland">
       <div class="stage-h">
         <h3>EPFL</h3>
@@ -458,6 +477,15 @@ button{font-family:inherit}
 <script>
 (function () {
   var root = document.documentElement;
+  /* Changes the page inside a view transition where the browser has them. */
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function morph(change, items, ready) {
+    if (calm || !document.startViewTransition) { change(); return; }
+    items.forEach(function (el, i) { el.style.viewTransitionName = 'item-' + i; });
+    var v = document.startViewTransition(change);
+    if (ready) v.ready.then(ready, function () {});
+    v.finished.then(function () { items.forEach(function (el) { el.style.viewTransitionName = ''; }); });
+  }
   function both(en, zh) { return '<span class="en">' + en + '</span><span class="zh" lang="zh-CN">' + zh + '</span>'; }
 
   /* Language: remembered per viewer, English when nothing is stored. */
@@ -473,7 +501,14 @@ button{font-family:inherit}
   try { saved = localStorage.getItem('cy-lang'); } catch (e) {}
   if (saved === 'zh' || saved === 'en') setLang(saved);
   document.querySelectorAll('[data-set-lang]').forEach(function (b) {
-    b.addEventListener('click', function () { setLang(b.dataset.setLang); });
+    b.addEventListener('click', function () {
+      if (root.dataset.lang === b.dataset.setLang) return;
+      var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      morph(function () { setLang(b.dataset.setLang); }, [], function () {
+        root.animate({ clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + Math.hypot(x, window.innerHeight) + 'px at ' + x + 'px ' + y + 'px)'] },
+          { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+      });
+    });
   });
 
   /* Publication filter */
@@ -482,9 +517,10 @@ button{font-family:inherit}
     c.addEventListener('click', function () {
       var f = c.dataset.filter;
       chips.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); });
-      document.querySelectorAll('#pubs > li').forEach(function (li) {
-        li.hidden = !(f === 'all' || li.dataset.type === f);
-      });
+      var pubs = Array.prototype.slice.call(document.querySelectorAll('#pubs > li'));
+      morph(function () {
+        pubs.forEach(function (li) { li.hidden = !(f === 'all' || li.dataset.type === f); });
+      }, pubs);
     });
   });
 
@@ -494,10 +530,15 @@ button{font-family:inherit}
   var total = document.querySelectorAll('#honor-list > li').length;
   more.addEventListener('click', function () {
     var open = more.getAttribute('aria-expanded') !== 'true';
-    extra.forEach(function (li) { li.hidden = !open; });
     more.setAttribute('aria-expanded', String(open));
-    more.innerHTML = open ? both('Show selected honors only', '只看精选') : both('Show all ' + total + ' honors', '展开全部 ' + total + ' 项');
+    morph(function () {
+      extra.forEach(function (li) { li.hidden = !open; });
+      moreLabel(open);
+    }, Array.prototype.slice.call(document.querySelectorAll('#honor-list > li')).concat(more));
   });
+  function moreLabel(open) {
+    more.innerHTML = open ? both('Show selected honors only', '只看精选') : both('Show all ' + total + ' honors', '展开全部 ' + total + ' 项');
+  }
 
   /* Copy buttons */
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
@@ -570,173 +611,8 @@ button{font-family:inherit}
       });
     });
   });
-
-  /* Background of the hero: heat diffusing in a room that a controller keeps pulling back
-     to its setpoint, drawn as isotherms 0.5 K apart with marching squares. */
-  var hero = document.getElementById('top');
-  var cv = document.getElementById('field');
-  if (!cv || !cv.getContext) return;
-  var ctx = cv.getContext('2d');
-  var css = getComputedStyle(root);
-  var WARM = css.getPropertyValue('--warm').trim() || '#E6A06E';
-  var COOL = css.getPropertyValue('--cool').trim() || '#74BBD2';
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var A = 0.2, KP = 0.010, UMAX = 0.014;
-  var LEVELS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-  var W = 0, H = 0, dpr = 1, cell = 16, cols = 0, rows = 0, S = 0, T, T2;
-  var t = 0, season = -1, share = 0;
-  var ptr = { x: 0, y: 0, amp: 0 };
-
-  function size() {
-    var r = hero.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = Math.max(320, Math.round(r.width));
-    H = Math.max(320, Math.round(r.height));
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-    cell = Math.max(12, Math.min(17, W / 88));
-    cols = Math.ceil(W / cell) + 1;
-    rows = Math.ceil(H / cell) + 1;
-    S = Math.sqrt(cols * rows);
-    T = new Float32Array(cols * rows);
-    T2 = new Float32Array(cols * rows);
-    T.fill(season * 4);
-    if (!ptr.set) { ptr.x = W * 0.72; ptr.y = H * 0.42; }
-  }
-
-  function blob(cx, cy, amp, rad) {
-    var r = Math.ceil(rad * 2.2);
-    var x0 = Math.max(1, Math.floor(cx - r)), x1 = Math.min(cols - 2, Math.ceil(cx + r));
-    var y0 = Math.max(1, Math.floor(cy - r)), y1 = Math.min(rows - 2, Math.ceil(cy + r));
-    for (var y = y0; y <= y1; y++) {
-      for (var x = x0; x <= x1; x++) {
-        var dx = x - cx, dy = y - cy;
-        T[y * cols + x] += amp * Math.exp(-(dx * dx + dy * dy) / (rad * rad));
-      }
-    }
-  }
-
-  function step() {
-    t += 1;
-    /* Slow weather patches keep the room uneven. */
-    blob(cols * (0.68 + 0.22 * Math.sin(t * 0.0021)), rows * (0.36 + 0.2 * Math.cos(t * 0.0017)), 0.02 * season, S * 0.103);
-    blob(cols * (0.3 + 0.2 * Math.cos(t * 0.0013)), rows * (0.7 + 0.14 * Math.sin(t * 0.0026)), 0.016 * season, S * 0.088);
-    var pcx = ptr.x / cell, pcy = ptr.y / cell, rz = S * 0.11, used = 0, dx, dy;
-    var x, y, i, v, u;
-    for (y = 1; y < rows - 1; y++) {
-      for (x = 1; x < cols - 1; x++) {
-        i = y * cols + x; v = T[i];
-        dx = x - pcx; dy = y - pcy;
-        u = -0.09 * Math.exp(-(dx * dx + dy * dy) / (rz * rz)) * v;
-        used += Math.abs(u);
-        T2[i] = v + A * (T[i - 1] + T[i + 1] + T[i - cols] + T[i + cols] - 4 * v) + u + 0.004 * (season * 4 - v);
-      }
-    }
-    for (x = 0; x < cols; x++) { T2[x] = T2[cols + x]; T2[(rows - 1) * cols + x] = T2[(rows - 2) * cols + x]; }
-    for (y = 0; y < rows; y++) { T2[y * cols] = T2[y * cols + 1]; T2[y * cols + cols - 1] = T2[y * cols + cols - 2]; }
-    var s = T; T = T2; T2 = s;
-    share += (used / (0.016 * (cols - 2) * (rows - 2)) - share) * 0.05;
-  }
-
-  function draw() {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    var gz = S * 0.11 * cell * 1.5, gr = ctx.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, gz);
-    gr.addColorStop(0, 'rgba(205,181,127,.30)'); gr.addColorStop(1, 'rgba(205,181,127,0)');
-    ctx.fillStyle = gr; ctx.fillRect(ptr.x - gz, ptr.y - gz, 2 * gz, 2 * gz);
-    var sh = document.getElementById('share'); if (sh) sh.textContent = Math.round(Math.min(1, share) * 100);
-    ctx.lineWidth = 1.3;
-    ctx.lineCap = 'round';
-    for (var sgn = -1; sgn <= 1; sgn += 2) {
-      ctx.strokeStyle = sgn > 0 ? WARM : COOL;
-      for (var k = 0; k < LEVELS.length; k++) {
-        var L = LEVELS[k] * sgn;
-        ctx.globalAlpha = Math.min(0.95, 0.5 + 0.12 * k);
-        ctx.beginPath();
-        for (var y = 0; y < rows - 1; y++) {
-          for (var x = 0; x < cols - 1; x++) {
-            var i = y * cols + x, a = T[i], b = T[i + 1], c = T[i + cols + 1], d = T[i + cols];
-            var idx = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (d > L ? 1 : 0);
-            if (idx === 0 || idx === 15) continue;
-            var px = x * cell, py = y * cell;
-            var tx = px + cell * (L - a) / (b - a), ty = py;
-            var rx = px + cell, ry = py + cell * (L - b) / (c - b);
-            var bx = px + cell * (L - d) / (c - d), by = py + cell;
-            var lx = px, ly = py + cell * (L - a) / (d - a);
-            switch (idx) {
-              case 1: case 14: ctx.moveTo(lx, ly); ctx.lineTo(bx, by); break;
-              case 2: case 13: ctx.moveTo(bx, by); ctx.lineTo(rx, ry); break;
-              case 3: case 12: ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); break;
-              case 4: case 11: ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); break;
-              case 6: case 9: ctx.moveTo(tx, ty); ctx.lineTo(bx, by); break;
-              case 7: case 8: ctx.moveTo(lx, ly); ctx.lineTo(tx, ty); break;
-              case 5: ctx.moveTo(lx, ly); ctx.lineTo(tx, ty); ctx.moveTo(bx, by); ctx.lineTo(rx, ry); break;
-              case 10: ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); break;
-            }
-          }
-        }
-        ctx.stroke();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function settle(n) { for (var k = 0; k < n; k++) step(); draw(); }
-
-  size();
-  settle(900);
-
-  var visible = true, last = 0, acc = 0;
-  function loop(ts) {
-    requestAnimationFrame(loop);
-    if (!visible || document.hidden) { last = ts; return; }
-    if (!last) last = ts;
-    acc += Math.min(50, ts - last); last = ts;
-    var n = 0;
-    while (acc >= 16.6 && n < 3) { step(); acc -= 16.6; n++; }
-    if (n) draw();
-  }
-  var lastMove = 0;
-  function loop2(ts) {
-    if (ts - lastMove > 6000) { running = false; return; }
-    requestAnimationFrame(loop2);
-    step(); draw();
-  }
-  var running = false;
-  if (!reduce) {
-    requestAnimationFrame(loop);
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(hero);
-    }
-  }
-  hero.addEventListener('pointermove', function (e) {
-    var r = hero.getBoundingClientRect();
-    ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.amp = 1; ptr.set = true;
-    lastMove = performance.now();
-    if (reduce && !running) { running = true; requestAnimationFrame(loop2); }
-  }, { passive: true });
-
-  hero.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('a,button')) return;
-    season = -season;
-    document.getElementById('season-en').textContent = season < 0 ? 'winter' : 'summer';
-    document.getElementById('season-zh').textContent = season < 0 ? '供暖' : '制冷';
-    lastMove = performance.now();
-    if (reduce && !running) { running = true; requestAnimationFrame(loop2); }
-  });
-
-  var timer = 0;
-  function refit() {
-    clearTimeout(timer);
-    timer = setTimeout(function () {
-      var r = hero.getBoundingClientRect();
-      if (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 2) return;
-      size(); settle(reduce ? 900 : 300);
-    }, 160);
-  }
-  if ('ResizeObserver' in window) new ResizeObserver(refit).observe(hero);
-  else window.addEventListener('resize', refit);
 })();
 </script>
+<script src="fx.js"></script>
 </body>
 </html>
